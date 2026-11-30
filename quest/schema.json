@@ -1,33 +1,86 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Quest pack",
-  "description": "Pacote de perguntas de um nível. O campo project só registra de qual projeto a ideia saiu. O enunciado é um cenário sobre o conceito e não cita o projeto.",
+  "description": "Pacote de perguntas de um nível. Cada pergunta nasce de uma decisão técnica registrada em decisions.md. O campo project só registra de qual projeto a decisão saiu.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["campaignId", "level", "projects", "questions"],
+  "required": [
+    "campaignId",
+    "level",
+    "projects",
+    "questions"
+  ],
   "properties": {
-    "campaignId": { "type": "string", "minLength": 1 },
-    "level": { "type": "string", "minLength": 1 },
-    "projects": { "type": "string", "minLength": 1 },
+    "campaignId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "level": {
+      "type": "string",
+      "minLength": 1
+    },
+    "projects": {
+      "type": "string",
+      "minLength": 1
+    },
     "questions": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "bank", "project", "prompt", "choices", "answer", "explanation"],
+        "required": [
+          "id",
+          "bank",
+          "decision",
+          "project",
+          "prompt",
+          "choices",
+          "answer",
+          "explanation"
+        ],
         "properties": {
-          "id": { "type": "string", "minLength": 1 },
-          "bank": { "enum": ["concept", "technology", "usecase"] },
-          "project": { "type": "string", "minLength": 1 },
-          "prompt": { "type": "string", "minLength": 1 },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bank": {
+            "enum": [
+              "concept",
+              "technology",
+              "usecase"
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "pattern": "^D\\d+$",
+            "description": "Id da ficha em decisions.md de onde a pergunta saiu."
+          },
+          "project": {
+            "type": "string",
+            "minLength": 1
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
           "choices": {
             "type": "array",
             "minItems": 4,
             "maxItems": 4,
-            "items": { "type": "string", "minLength": 1 }
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
           },
-          "answer": { "type": "integer", "minimum": 0, "maximum": 3 },
-          "explanation": { "type": "string", "minLength": 1 }
+          "answer": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "explanation": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     }

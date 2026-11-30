@@ -5,9 +5,9 @@
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const banks = [
-    { id: "concept", title: "Conceitos", hint: "O que o projeto ensina", icon: "🧠" },
-    { id: "technology", title: "Tecnologias", hint: "Como a ferramenta foi usada", icon: "⚙️" },
-    { id: "usecase", title: "Casos de uso", hint: "O que a pessoa faz no sistema", icon: "🎯" },
+    { id: "concept", title: "Conceitos", hint: "Por que a decisão foi tomada", icon: "🧠" },
+    { id: "technology", title: "Tecnologias", hint: "Como o mecanismo resolve", icon: "⚙️" },
+    { id: "usecase", title: "Casos de uso", hint: "E se o cenário mudar", icon: "🎯" },
   ];
 
   const levels = [
