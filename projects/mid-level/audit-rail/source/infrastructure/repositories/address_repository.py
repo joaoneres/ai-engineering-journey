@@ -6,40 +6,31 @@ from sqlalchemy.orm import Session
 from domain.entities.address import Address
 from infrastructure.database.connection import SessionLocal
 from infrastructure.models.address import Address as AddressModel
+from infrastructure.repositories.session_scope import session_scope
 
 
 class SqlAlchemyAddressRepository:
-    def __init__(self, session_factory=SessionLocal):
+    def __init__(self, session_factory=SessionLocal, session=None):
         self._session_factory = session_factory
+        self._session = session
 
     def get_by_id(self, address_id: int) -> Optional[Address]:
-        session = self._session_factory()
-        try:
+        with session_scope(self) as session:
             row = session.get(AddressModel, address_id)
             if row is None:
                 return None
             return self._to_address(row)
-        finally:
-            session.close()
 
     def save(self, address: Address) -> Address:
-        session = self._session_factory()
-        try:
+        with session_scope(self, commit=True) as session:
             row = self._upsert(session, address.id)
             self._apply_address(row, address)
-            session.commit()
             return self._to_address(row)
-        except Exception:
-            session.rollback()
-            raise
-        finally:
-            session.close()
 
     def find_by_zip_country_number(
         self, zip_code: str, country: str, number: int
     ) -> Optional[Address]:
-        session = self._session_factory()
-        try:
+        with session_scope(self) as session:
             row = session.scalars(
                 select(AddressModel).where(
                     AddressModel.zip == zip_code,
@@ -50,8 +41,6 @@ class SqlAlchemyAddressRepository:
             if row is None:
                 return None
             return self._to_address(row)
-        finally:
-            session.close()
 
     @staticmethod
     def _to_address(row: AddressModel) -> Address:

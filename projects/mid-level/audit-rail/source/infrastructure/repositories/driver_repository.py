@@ -5,34 +5,26 @@ from sqlalchemy.orm import Session
 from domain.entities.driver import Driver
 from infrastructure.database.connection import SessionLocal
 from infrastructure.models.driver import Driver as DriverModel
+from infrastructure.repositories.session_scope import session_scope
 
 
 class SqlAlchemyDriverRepository:
-    def __init__(self, session_factory=SessionLocal):
+    def __init__(self, session_factory=SessionLocal, session=None):
         self._session_factory = session_factory
+        self._session = session
 
     def get_by_id(self, driver_id: int) -> Optional[Driver]:
-        session = self._session_factory()
-        try:
+        with session_scope(self) as session:
             row = session.get(DriverModel, driver_id)
             if row is None:
                 return None
             return self._to_driver(row)
-        finally:
-            session.close()
 
     def save(self, driver: Driver) -> Driver:
-        session = self._session_factory()
-        try:
+        with session_scope(self, commit=True) as session:
             row = self._upsert(session, driver.id)
             self._apply_driver(row, driver)
-            session.commit()
             return self._to_driver(row)
-        except Exception:
-            session.rollback()
-            raise
-        finally:
-            session.close()
 
     @staticmethod
     def _to_driver(row: DriverModel) -> Driver:

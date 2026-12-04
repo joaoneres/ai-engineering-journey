@@ -9,6 +9,7 @@ from infrastructure.models.delivery import Delivery as DeliveryModel
 from infrastructure.repositories.address_repository import SqlAlchemyAddressRepository
 from infrastructure.repositories.customer_repository import SqlAlchemyCustomerRepository
 from infrastructure.repositories.driver_repository import SqlAlchemyDriverRepository
+from infrastructure.repositories.session_scope import session_scope
 
 _DELIVERY_LOAD = (
     selectinload(DeliveryModel.address),
@@ -18,12 +19,12 @@ _DELIVERY_LOAD = (
 
 
 class SqlAlchemyDeliveryRepository:
-    def __init__(self, session_factory=SessionLocal):
+    def __init__(self, session_factory=SessionLocal, session=None):
         self._session_factory = session_factory
+        self._session = session
 
     def get_by_id(self, delivery_id: int) -> Optional[Delivery]:
-        session = self._session_factory()
-        try:
+        with session_scope(self) as session:
             row = session.scalars(
                 select(DeliveryModel)
                 .where(DeliveryModel.id == delivery_id)
@@ -32,34 +33,23 @@ class SqlAlchemyDeliveryRepository:
             if row is None:
                 return None
             return self._to_delivery(row)
-        finally:
-            session.close()
 
     def save(self, delivery: Delivery) -> Delivery:
-        session = self._session_factory()
-        try:
+        with session_scope(self, commit=True) as session:
             row = self._upsert(session, delivery.id)
             self._apply_delivery(row, delivery)
-            session.commit()
+            session.flush()
             session.refresh(row)
             return self._to_delivery(row)
-        except Exception:
-            session.rollback()
-            raise
-        finally:
-            session.close()
 
     def get_by_customer(self, customer_id: int) -> List[Delivery]:
-        session = self._session_factory()
-        try:
+        with session_scope(self) as session:
             rows = session.scalars(
                 select(DeliveryModel)
                 .where(DeliveryModel.customer_id == customer_id)
                 .options(*_DELIVERY_LOAD)
             ).all()
             return [self._to_delivery(row) for row in rows]
-        finally:
-            session.close()
 
     @staticmethod
     def _to_delivery(row: DeliveryModel) -> Delivery:

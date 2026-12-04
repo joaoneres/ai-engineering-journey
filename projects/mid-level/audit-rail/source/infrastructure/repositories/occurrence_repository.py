@@ -9,6 +9,7 @@ from infrastructure.models.delivery import Delivery as DeliveryModel
 from infrastructure.models.occurrence import Occurrence as OccurrenceModel
 from infrastructure.repositories.delivery_repository import SqlAlchemyDeliveryRepository
 from infrastructure.repositories.driver_repository import SqlAlchemyDriverRepository
+from infrastructure.repositories.session_scope import session_scope
 
 _OCCURRENCE_LOAD = (
     selectinload(OccurrenceModel.delivery).selectinload(DeliveryModel.address),
@@ -19,12 +20,12 @@ _OCCURRENCE_LOAD = (
 
 
 class SqlAlchemyOccurrenceRepository:
-    def __init__(self, session_factory=SessionLocal):
+    def __init__(self, session_factory=SessionLocal, session=None):
         self._session_factory = session_factory
+        self._session = session
 
     def get_by_id(self, occurrence_id: int) -> Optional[Occurrence]:
-        session = self._session_factory()
-        try:
+        with session_scope(self) as session:
             row = session.scalars(
                 select(OccurrenceModel)
                 .where(OccurrenceModel.id == occurrence_id)
@@ -33,34 +34,23 @@ class SqlAlchemyOccurrenceRepository:
             if row is None:
                 return None
             return self._to_occurrence(row)
-        finally:
-            session.close()
 
     def save(self, occurrence: Occurrence) -> Occurrence:
-        session = self._session_factory()
-        try:
+        with session_scope(self, commit=True) as session:
             row = self._upsert(session, occurrence.id)
             self._apply_occurrence(row, occurrence)
-            session.commit()
+            session.flush()
             session.refresh(row)
             return self._to_occurrence(row)
-        except Exception:
-            session.rollback()
-            raise
-        finally:
-            session.close()
 
     def get_by_delivery(self, delivery_id: int) -> List[Occurrence]:
-        session = self._session_factory()
-        try:
+        with session_scope(self) as session:
             rows = session.scalars(
                 select(OccurrenceModel)
                 .where(OccurrenceModel.delivery_id == delivery_id)
                 .options(*_OCCURRENCE_LOAD)
             ).all()
             return [self._to_occurrence(row) for row in rows]
-        finally:
-            session.close()
 
     @staticmethod
     def _to_occurrence(row: OccurrenceModel) -> Occurrence:

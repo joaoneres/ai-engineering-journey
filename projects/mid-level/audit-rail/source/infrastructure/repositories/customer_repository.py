@@ -5,34 +5,26 @@ from sqlalchemy.orm import Session
 from domain.entities.customer import Customer
 from infrastructure.database.connection import SessionLocal
 from infrastructure.models.customer import Customer as CustomerModel
+from infrastructure.repositories.session_scope import session_scope
 
 
 class SqlAlchemyCustomerRepository:
-    def __init__(self, session_factory=SessionLocal):
+    def __init__(self, session_factory=SessionLocal, session=None):
         self._session_factory = session_factory
+        self._session = session
 
     def get_by_id(self, customer_id: int) -> Optional[Customer]:
-        session = self._session_factory()
-        try:
+        with session_scope(self) as session:
             row = session.get(CustomerModel, customer_id)
             if row is None:
                 return None
             return self._to_customer(row)
-        finally:
-            session.close()
 
     def save(self, customer: Customer) -> Customer:
-        session = self._session_factory()
-        try:
+        with session_scope(self, commit=True) as session:
             row = self._upsert(session, customer.id)
             self._apply_customer(row, customer)
-            session.commit()
             return self._to_customer(row)
-        except Exception:
-            session.rollback()
-            raise
-        finally:
-            session.close()
 
     @staticmethod
     def _to_customer(row: CustomerModel) -> Customer:
