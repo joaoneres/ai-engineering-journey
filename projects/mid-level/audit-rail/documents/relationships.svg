@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 860" width="1200" height="860" role="img" aria-labelledby="title desc">
+  <title id="title">Audit Rail table relationships</title>
+  <desc id="desc">Deliveries reference clients, drivers, and addresses. Payments and occurrences reference deliveries. Occurrences also reference drivers. Each foreign key is N to 1.</desc>
+  <style>
+    .bg { fill: #f6f4ef; }
+    .box { fill: #fffdf8; stroke: #1c1915; stroke-width: 1.5; }
+    .name { font-family: Georgia, "Times New Roman", serif; font-size: 18px; font-weight: 600; fill: #1c1915; }
+    .pk { font-family: Georgia, "Times New Roman", serif; font-size: 13px; font-weight: 400; fill: #5c564e; }
+    .edge { fill: none; stroke: #1c1915; stroke-width: 1.5; }
+    .label { font-family: Georgia, "Times New Roman", serif; font-size: 14px; font-weight: 400; fill: #1c1915; }
+    .card { font-family: Georgia, "Times New Roman", serif; font-size: 14px; font-weight: 600; fill: #1c1915; }
+  </style>
+  <rect class="bg" width="1200" height="860"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1c1915"/>
+    </marker>
+  </defs>
+
+  <rect class="box" x="70" y="70" width="240" height="90"/>
+  <text class="name" x="190" y="108" text-anchor="middle">clients</text>
+  <text class="pk" x="190" y="132" text-anchor="middle">id PK</text>
+
+  <rect class="box" x="480" y="70" width="240" height="90"/>
+  <text class="name" x="600" y="108" text-anchor="middle">addresses</text>
+  <text class="pk" x="600" y="132" text-anchor="middle">id PK</text>
+
+  <rect class="box" x="890" y="70" width="240" height="90"/>
+  <text class="name" x="1010" y="108" text-anchor="middle">drivers</text>
+  <text class="pk" x="1010" y="132" text-anchor="middle">id PK</text>
+
+  <rect class="box" x="480" y="340" width="240" height="90"/>
+  <text class="name" x="600" y="378" text-anchor="middle">deliveries</text>
+  <text class="pk" x="600" y="402" text-anchor="middle">id PK</text>
+
+  <rect class="box" x="70" y="620" width="240" height="90"/>
+  <text class="name" x="190" y="658" text-anchor="middle">occurrences</text>
+  <text class="pk" x="190" y="682" text-anchor="middle">id PK</text>
+
+  <rect class="box" x="890" y="620" width="240" height="90"/>
+  <text class="name" x="1010" y="658" text-anchor="middle">payments</text>
+  <text class="pk" x="1010" y="682" text-anchor="middle">id PK</text>
+
+  <path class="edge" marker-end="url(#arrow)" d="M 600 340 L 600 160"/>
+  <text class="label" x="612" y="250">address</text>
+  <text class="card" x="588" y="328" text-anchor="end">N</text>
+  <text class="card" x="588" y="178" text-anchor="end">1</text>
+
+  <path class="edge" marker-end="url(#arrow)" d="M 480 380 L 420 380 L 420 220 L 190 220 L 190 160"/>
+  <text class="label" x="300" y="212" text-anchor="middle">customer</text>
+  <text class="card" x="468" y="368" text-anchor="end">N</text>
+  <text class="card" x="202" y="178">1</text>
+
+  <path class="edge" marker-end="url(#arrow)" d="M 720 380 L 780 380 L 780 220 L 1010 220 L 1010 160"/>
+  <text class="label" x="890" y="212" text-anchor="middle">driver</text>
+  <text class="card" x="732" y="368">N</text>
+  <text class="card" x="998" y="178" text-anchor="end">1</text>
+
+  <path class="edge" marker-end="url(#arrow)" d="M 190 620 L 190 540 L 540 540 L 540 430"/>
+  <text class="label" x="360" y="532" text-anchor="middle">delivery</text>
+  <text class="card" x="178" y="608" text-anchor="end">N</text>
+  <text class="card" x="552" y="448">1</text>
+
+  <path class="edge" marker-end="url(#arrow)" d="M 1010 620 L 1010 580 L 660 580 L 660 430"/>
+  <text class="label" x="830" y="572" text-anchor="middle">delivery</text>
+  <text class="card" x="1022" y="608">N</text>
+  <text class="card" x="672" y="448">1</text>
+
+  <path class="edge" marker-end="url(#arrow)" d="M 70 665 L 28 665 L 28 36 L 1010 36 L 1010 70"/>
+  <text class="label" x="520" y="56" text-anchor="middle">driver</text>
+  <text class="card" x="48" y="653" text-anchor="end">N</text>
+  <text class="card" x="998" y="62" text-anchor="end">1</text>
+</svg>

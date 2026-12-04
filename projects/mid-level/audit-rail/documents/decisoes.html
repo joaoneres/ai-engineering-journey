@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audit Rail — Decisions and tables</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f4ef;
+      --fg: #1c1915;
+      --muted: #5c564e;
+      --card: #fffdf8;
+      --line: #d9d2c5;
+      --head: #efe8da;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161513;
+        --fg: #f3efe6;
+        --muted: #b7b0a4;
+        --card: #211f1b;
+        --line: #3a362f;
+        --head: #2c2924;
+      }
+    }
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.45;
+    }
+    main {
+      max-width: 46rem;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 3rem;
+    }
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 600;
+      margin: 0 0 0.35rem;
+    }
+    p {
+      margin: 0 0 1.75rem;
+      color: var(--muted);
+    }
+    h2 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin: 2rem 0 0.75rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border: 1px solid var(--line);
+    }
+    th, td {
+      text-align: left;
+      padding: 0.65rem 0.8rem;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    th {
+      background: var(--head);
+      font-weight: 600;
+    }
+    tr:last-child td {
+      border-bottom: 0;
+    }
+    img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+    .er { padding: 0 0 3rem; }
+    .er-intro { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem; }
+    .er-scroll { overflow-x: auto; padding: 1rem 1.25rem 0; }
+    .board { position: relative; width: 1200px; height: 1340px; margin: 0 auto; }
+    .links { position: absolute; inset: 0; width: 1200px; height: 1340px; color: var(--fg); }
+    .edge { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+    .tag, .cardinal { font-family: Georgia, "Times New Roman", serif; font-size: 14px; fill: var(--fg); }
+    .cardinal { font-weight: 600; }
+    .card { position: absolute; width: 280px; background: var(--card); border: 1.5px solid var(--fg); z-index: 1; box-sizing: border-box; }
+    .card h2 { margin: 0; padding: 0.7rem 0.85rem; background: var(--head); font-size: 1.05rem; border-bottom: 1px solid var(--line); }
+    .card table { border: 0; background: transparent; }
+    .card th, .card td { padding: 0.35rem 0.85rem; border-bottom: 0; font-size: 0.92rem; font-weight: 400; }
+    .card th { background: transparent; color: var(--muted); }
+    .pk, .fk { font-size: 0.75rem; letter-spacing: 0.04em; }
+    .clients { left: 70px; top: 64px; height: 250px; }
+    .addresses { left: 450px; top: 64px; height: 360px; }
+    .drivers { left: 830px; top: 64px; height: 200px; }
+    .deliveries { left: 450px; top: 560px; height: 300px; }
+    .occurrences { left: 70px; top: 1000px; height: 300px; }
+    .payments { left: 830px; top: 1000px; height: 300px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Audit Rail</h1>
+    <p>Technical decisions and relationships defined so far.</p>
+
+    <h2>Decisions</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Decision</th>
+          <th>Choice</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Language</td>
+          <td>Python</td>
+        </tr>
+        <tr>
+          <td>Relational database</td>
+          <td>Postgres</td>
+        </tr>
+        <tr>
+          <td>Containers</td>
+          <td>Docker Compose, for local development</td>
+        </tr>
+        <tr>
+          <td>Postgres port</td>
+          <td>5434. Port 5433 was already in use</td>
+        </tr>
+        <tr>
+          <td>Order</td>
+          <td>The data model comes first, before Redis</td>
+        </tr>
+        <tr>
+          <td>Primary keys</td>
+          <td>Every table uses an auto-incrementing integer id (bigserial) as its primary key</td>
+        </tr>
+        <tr>
+          <td>Unique index</td>
+          <td>Addresses has one composite unique index on zip, country, and number together</td>
+        </tr>
+        <tr>
+          <td>String lengths</td>
+          <td>Text fields use varchar limits: street and complement 255, neighborhood, city, and state 100, zip 20, country and currency 3, full name and email 255, phone 30, document 50, occurrence type and status 50, delivery payment_status 50, payment method and status 50</td>
+        </tr>
+        <tr>
+          <td>Payments</td>
+          <td>A delivery has many payments, and each payment belongs only to that delivery. The delivery stores payment_status for the overall state. There is no subpayments table</td>
+        </tr>
+        <tr>
+          <td>Payment sum</td>
+          <td>Planned constraint, not implemented yet. A database trigger on payments will fire after insert, update, or delete, recompute the sum of payment amounts for the affected delivery, and reject the change if that sum does not equal the delivery price</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Relationships</h2>
+    <p>
+      <img src="relationships.svg" alt="Deliveries reference clients, drivers, and addresses. Payments and occurrences reference deliveries. Occurrences also reference drivers." width="1200">
+    </p>
+
+  </main>
+
+  <section class="er" aria-labelledby="er-title">
+    <div class="er-intro">
+      <h2 id="er-title">Entity relationship</h2>
+      <p>Arrows point to the referenced table. N is the foreign key side, and 1 is the referenced side.</p>
+    </div>
+    <div class="er-scroll">
+      <div class="board">
+        <svg class="links" viewBox="0 0 1200 1340" aria-hidden="true">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="currentColor"/>
+            </marker>
+          </defs>
+          <path class="edge" marker-end="url(#arrow)" d="M 590 560 L 590 424"/>
+          <text class="tag" x="602" y="496">address_id</text>
+          <text class="cardinal" x="578" y="548" text-anchor="end">N</text>
+          <text class="cardinal" x="578" y="444" text-anchor="end">1</text>
+          <path class="edge" marker-end="url(#arrow)" d="M 450 650 L 390 650 L 390 370 L 210 370 L 210 314"/>
+          <text class="tag" x="300" y="362" text-anchor="middle">customer_id</text>
+          <text class="cardinal" x="438" y="638" text-anchor="end">N</text>
+          <text class="cardinal" x="222" y="332">1</text>
+          <path class="edge" marker-end="url(#arrow)" d="M 730 650 L 790 650 L 790 330 L 970 330 L 970 264"/>
+          <text class="tag" x="880" y="322" text-anchor="middle">driver_id</text>
+          <text class="cardinal" x="742" y="638">N</text>
+          <text class="cardinal" x="982" y="282" text-anchor="end">1</text>
+          <path class="edge" marker-end="url(#arrow)" d="M 210 1000 L 210 940 L 540 940 L 540 860"/>
+          <text class="tag" x="375" y="932" text-anchor="middle">delivery_id</text>
+          <text class="cardinal" x="198" y="988" text-anchor="end">N</text>
+          <text class="cardinal" x="552" y="878">1</text>
+          <path class="edge" marker-end="url(#arrow)" d="M 970 1000 L 970 980 L 640 980 L 640 860"/>
+          <text class="tag" x="800" y="972" text-anchor="middle">delivery_id</text>
+          <text class="cardinal" x="982" y="988">N</text>
+          <text class="cardinal" x="652" y="878">1</text>
+          <path class="edge" marker-end="url(#arrow)" d="M 70 1140 L 28 1140 L 28 32 L 970 32 L 970 64"/>
+          <text class="tag" x="500" y="52" text-anchor="middle">driver_id</text>
+          <text class="cardinal" x="48" y="1128" text-anchor="end">N</text>
+          <text class="cardinal" x="958" y="56" text-anchor="end">1</text>
+        </svg>
+
+        <article class="card clients">
+          <h2>clients</h2>
+          <table>
+            <tbody>
+              <tr><th>id</th><td>bigserial</td><td class="pk">PK</td></tr>
+              <tr><th>full_name</th><td>varchar(255)</td><td></td></tr>
+              <tr><th>email</th><td>varchar(255)</td><td></td></tr>
+              <tr><th>phone</th><td>varchar(30)</td><td></td></tr>
+              <tr><th>age</th><td>integer</td><td></td></tr>
+              <tr><th>document</th><td>varchar(50)</td><td></td></tr>
+            </tbody>
+          </table>
+        </article>
+        <article class="card addresses">
+          <h2>addresses</h2>
+          <table>
+            <tbody>
+              <tr><th>id</th><td>bigserial</td><td class="pk">PK</td></tr>
+              <tr><th>street</th><td>varchar(255)</td><td></td></tr>
+              <tr><th>number</th><td>integer</td><td></td></tr>
+              <tr><th>complement</th><td>varchar(255)</td><td></td></tr>
+              <tr><th>neighborhood</th><td>varchar(100)</td><td></td></tr>
+              <tr><th>city</th><td>varchar(100)</td><td></td></tr>
+              <tr><th>state</th><td>varchar(100)</td><td></td></tr>
+              <tr><th>zip</th><td>varchar(20)</td><td></td></tr>
+              <tr><th>country</th><td>varchar(3)</td><td></td></tr>
+            </tbody>
+          </table>
+        </article>
+        <article class="card drivers">
+          <h2>drivers</h2>
+          <table>
+            <tbody>
+              <tr><th>id</th><td>bigserial</td><td class="pk">PK</td></tr>
+              <tr><th>full_name</th><td>varchar(255)</td><td></td></tr>
+              <tr><th>phone</th><td>varchar(30)</td><td></td></tr>
+              <tr><th>document</th><td>varchar(50)</td><td></td></tr>
+            </tbody>
+          </table>
+        </article>
+        <article class="card deliveries">
+          <h2>deliveries</h2>
+          <table>
+            <tbody>
+              <tr><th>id</th><td>bigserial</td><td class="pk">PK</td></tr>
+              <tr><th>address_id</th><td>bigint</td><td class="fk">FK</td></tr>
+              <tr><th>customer_id</th><td>bigint</td><td class="fk">FK</td></tr>
+              <tr><th>driver_id</th><td>bigint</td><td class="fk">FK</td></tr>
+              <tr><th>price</th><td>integer</td><td></td></tr>
+              <tr><th>currency</th><td>varchar(3)</td><td></td></tr>
+              <tr><th>payment_status</th><td>varchar(50)</td><td></td></tr>
+            </tbody>
+          </table>
+        </article>
+        <article class="card occurrences">
+          <h2>occurrences</h2>
+          <table>
+            <tbody>
+              <tr><th>id</th><td>bigserial</td><td class="pk">PK</td></tr>
+              <tr><th>delivery_id</th><td>bigint</td><td class="fk">FK</td></tr>
+              <tr><th>driver_id</th><td>bigint</td><td class="fk">FK</td></tr>
+              <tr><th>type</th><td>varchar(50)</td><td></td></tr>
+              <tr><th>description</th><td>text</td><td></td></tr>
+              <tr><th>date</th><td>timestamp</td><td></td></tr>
+              <tr><th>status</th><td>varchar(50)</td><td></td></tr>
+            </tbody>
+          </table>
+        </article>
+        <article class="card payments">
+          <h2>payments</h2>
+          <table>
+            <tbody>
+              <tr><th>id</th><td>bigserial</td><td class="pk">PK</td></tr>
+              <tr><th>delivery_id</th><td>bigint</td><td class="fk">FK</td></tr>
+              <tr><th>method</th><td>varchar(50)</td><td></td></tr>
+              <tr><th>amount</th><td>integer</td><td></td></tr>
+              <tr><th>currency</th><td>varchar(3)</td><td></td></tr>
+              <tr><th>status</th><td>varchar(50)</td><td></td></tr>
+              <tr><th>paid_at</th><td>timestamp</td><td></td></tr>
+            </tbody>
+          </table>
+        </article>
+      </div>
+    </div>
+  </section>
+</body>
+</html>
