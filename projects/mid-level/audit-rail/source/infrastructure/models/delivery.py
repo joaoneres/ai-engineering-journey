@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import List
+
 from sqlalchemy import BigInteger, ForeignKey, Identity, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -20,5 +22,5 @@ class Delivery(Base):
     address: Mapped[Address] = relationship(back_populates="deliveries")
     customer: Mapped[Customer] = relationship(back_populates="deliveries")
     driver: Mapped[Driver] = relationship(back_populates="deliveries")
-    occurrences: Mapped[list[Occurrence]] = relationship(back_populates="delivery")
-    payments: Mapped[list[Payment]] = relationship(back_populates="delivery")
+    occurrences: Mapped[List["Occurrence"]] = relationship(back_populates="delivery")
+    payments: Mapped[List["Payment"]] = relationship(back_populates="delivery")

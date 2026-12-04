@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import List
+
 from sqlalchemy import BigInteger, Identity, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -20,4 +22,4 @@ class Address(Base):
     zip: Mapped[str] = mapped_column(String(20), nullable=False)
     country: Mapped[str] = mapped_column(String(3), nullable=False)
 
-    deliveries: Mapped[list[Delivery]] = relationship(back_populates="address")
+    deliveries: Mapped[List["Delivery"]] = relationship(back_populates="address")
