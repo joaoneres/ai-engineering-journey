@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 
-from domain.address import Address
-from domain.customer import Customer
-from domain.driver import Driver
+from domain.entities.address import Address
+from domain.entities.customer import Customer
+from domain.entities.driver import Driver
 
 
 @dataclass

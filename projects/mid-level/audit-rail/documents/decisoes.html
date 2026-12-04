@@ -45,6 +45,10 @@
       margin: 0 0 1.75rem;
       color: var(--muted);
     }
+    code {
+      font-family: "Source Code Pro", ui-monospace, monospace;
+      font-size: 0.86em;
+    }
     h2 {
       font-size: 1.15rem;
       font-weight: 600;
@@ -69,11 +73,8 @@
     tr:last-child td {
       border-bottom: 0;
     }
-    img {
-      max-width: 100%;
-      height: auto;
-      display: block;
-    }
+    .rel-scroll { overflow-x: auto; margin: 0 0 1.75rem; }
+    .rel { width: 1200px; max-width: 100%; height: auto; display: block; }
     .er { padding: 0 0 3rem; }
     .er-intro { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem; }
     .er-scroll { overflow-x: auto; padding: 1rem 1.25rem 0; }
@@ -88,7 +89,7 @@
     .card th, .card td { padding: 0.35rem 0.85rem; border-bottom: 0; font-size: 0.92rem; font-weight: 400; }
     .card th { background: transparent; color: var(--muted); }
     .pk, .fk { font-size: 0.75rem; letter-spacing: 0.04em; }
-    .clients { left: 70px; top: 64px; height: 250px; }
+    .customers { left: 70px; top: 64px; height: 250px; }
     .addresses { left: 450px; top: 64px; height: 360px; }
     .drivers { left: 830px; top: 64px; height: 200px; }
     .deliveries { left: 450px; top: 560px; height: 300px; }
@@ -99,7 +100,7 @@
 <body>
   <main>
     <h1>Audit Rail</h1>
-    <p>Technical decisions and relationships defined so far.</p>
+    <p>Technical decisions, project layout, and relationships defined so far.</p>
 
     <h2>Decisions</h2>
     <table>
@@ -135,28 +136,116 @@
           <td>Every table uses an auto-incrementing integer id (bigserial) as its primary key</td>
         </tr>
         <tr>
+          <td>Entities</td>
+          <td>Plain Python dataclasses. Pydantic was considered and not adopted. Required-field checks are not done with a <code>_require</code> helper</td>
+        </tr>
+        <tr>
+          <td>Repositories</td>
+          <td>Repository contracts are Python Protocols in the domain. Implementations live in infrastructure</td>
+        </tr>
+        <tr>
+          <td>ORM</td>
+          <td>SQLAlchemy 2.0. Models are a package at <code>source/infrastructure/models</code>, one file per entity (address, customer, driver, delivery, occurrence, payment), sharing <code>base.py</code></td>
+        </tr>
+        <tr>
+          <td>Database connection</td>
+          <td><code>source/infrastructure/database/connection.py</code> builds the engine from environment variables. The default host port is 5434</td>
+        </tr>
+        <tr>
+          <td>Migrations</td>
+          <td>Alembic lives in <code>support/migrations</code>, configured by <code>support/alembic.ini</code>. The initial revision <code>7e21f38d84d5_initial_schema.py</code> has been applied and created all six tables</td>
+        </tr>
+        <tr>
+          <td>Folders</td>
+          <td>Application code is in <code>source</code> (formerly <code>src</code>). Operational tooling is grouped in <code>support</code>: migrations, <code>docker-compose.yml</code>, and <code>alembic.ini</code></td>
+        </tr>
+        <tr>
+          <td>Money</td>
+          <td>Price and payment amount are integers in cents (1050 is R$10.50). Currency is varchar(3) and defaults to BRL</td>
+        </tr>
+        <tr>
           <td>Unique index</td>
-          <td>Addresses has one composite unique index on zip, country, and number together</td>
+          <td>Addresses has one composite unique index on zip, country, and number only</td>
         </tr>
         <tr>
           <td>String lengths</td>
-          <td>Text fields use varchar limits: street and complement 255, neighborhood, city, and state 100, zip 20, country and currency 3, full name and email 255, phone 30, document 50, occurrence type and status 50, delivery payment_status 50, payment method and status 50</td>
+          <td>Street and complement varchar(255). Neighborhood, city, and state varchar(100). Zip varchar(20). Country and currency varchar(3). Full name and email varchar(255). Phone varchar(30). Document varchar(50). Occurrence type and status, delivery payment_status, and payment method and status are varchar(50)</td>
         </tr>
         <tr>
           <td>Payments</td>
-          <td>A delivery has many payments, and each payment belongs only to that delivery. The delivery stores payment_status for the overall state. There is no subpayments table</td>
+          <td>One payments table only. A delivery has many payments, and each payment belongs only to that delivery. The delivery stores payment_status. Subpayments and refunds tables were removed</td>
         </tr>
         <tr>
           <td>Payment sum</td>
-          <td>Planned constraint, not implemented yet. A database trigger on payments will fire after insert, update, or delete, recompute the sum of payment amounts for the affected delivery, and reject the change if that sum does not equal the delivery price</td>
+          <td>Planned constraint, documented and not implemented. A database trigger on payments will fire after insert, update, or delete, recompute the sum of payment amounts for the affected delivery, and reject the change if that sum does not equal the delivery price</td>
         </tr>
       </tbody>
     </table>
 
     <h2>Relationships</h2>
-    <p>
-      <img src="relationships.svg" alt="Deliveries reference clients, drivers, and addresses. Payments and occurrences reference deliveries. Occurrences also reference drivers." width="1200">
-    </p>
+    <div class="rel-scroll">
+      <svg class="rel" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 860" role="img" aria-labelledby="rel-title rel-desc">
+        <title id="rel-title">Audit Rail table relationships</title>
+        <desc id="rel-desc">Deliveries reference customers, drivers, and addresses. Payments and occurrences reference deliveries. Occurrences also reference drivers. Each foreign key is N to 1.</desc>
+        <style>
+          .rel-bg { fill: #f6f4ef; }
+          .rel-box { fill: #fffdf8; stroke: #1c1915; stroke-width: 1.5; }
+          .rel-name { font-family: Georgia, "Times New Roman", serif; font-size: 18px; font-weight: 600; fill: #1c1915; }
+          .rel-pk { font-family: Georgia, "Times New Roman", serif; font-size: 13px; font-weight: 400; fill: #5c564e; }
+          .rel-edge { fill: none; stroke: #1c1915; stroke-width: 1.5; }
+          .rel-label { font-family: Georgia, "Times New Roman", serif; font-size: 14px; font-weight: 400; fill: #1c1915; }
+          .rel-card { font-family: Georgia, "Times New Roman", serif; font-size: 14px; font-weight: 600; fill: #1c1915; }
+        </style>
+        <rect class="rel-bg" width="1200" height="860"/>
+        <defs>
+          <marker id="rel-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+            <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1c1915"/>
+          </marker>
+        </defs>
+        <rect class="rel-box" x="70" y="70" width="240" height="90"/>
+        <text class="rel-name" x="190" y="108" text-anchor="middle">customers</text>
+        <text class="rel-pk" x="190" y="132" text-anchor="middle">id PK</text>
+        <rect class="rel-box" x="480" y="70" width="240" height="90"/>
+        <text class="rel-name" x="600" y="108" text-anchor="middle">addresses</text>
+        <text class="rel-pk" x="600" y="132" text-anchor="middle">id PK</text>
+        <rect class="rel-box" x="890" y="70" width="240" height="90"/>
+        <text class="rel-name" x="1010" y="108" text-anchor="middle">drivers</text>
+        <text class="rel-pk" x="1010" y="132" text-anchor="middle">id PK</text>
+        <rect class="rel-box" x="480" y="340" width="240" height="90"/>
+        <text class="rel-name" x="600" y="378" text-anchor="middle">deliveries</text>
+        <text class="rel-pk" x="600" y="402" text-anchor="middle">id PK</text>
+        <rect class="rel-box" x="70" y="620" width="240" height="90"/>
+        <text class="rel-name" x="190" y="658" text-anchor="middle">occurrences</text>
+        <text class="rel-pk" x="190" y="682" text-anchor="middle">id PK</text>
+        <rect class="rel-box" x="890" y="620" width="240" height="90"/>
+        <text class="rel-name" x="1010" y="658" text-anchor="middle">payments</text>
+        <text class="rel-pk" x="1010" y="682" text-anchor="middle">id PK</text>
+        <path class="rel-edge" marker-end="url(#rel-arrow)" d="M 600 340 L 600 160"/>
+        <text class="rel-label" x="612" y="250">address</text>
+        <text class="rel-card" x="588" y="328" text-anchor="end">N</text>
+        <text class="rel-card" x="588" y="178" text-anchor="end">1</text>
+        <path class="rel-edge" marker-end="url(#rel-arrow)" d="M 480 380 L 420 380 L 420 220 L 190 220 L 190 160"/>
+        <text class="rel-label" x="300" y="212" text-anchor="middle">customer</text>
+        <text class="rel-card" x="468" y="368" text-anchor="end">N</text>
+        <text class="rel-card" x="202" y="178">1</text>
+        <path class="rel-edge" marker-end="url(#rel-arrow)" d="M 720 380 L 780 380 L 780 220 L 1010 220 L 1010 160"/>
+        <text class="rel-label" x="890" y="212" text-anchor="middle">driver</text>
+        <text class="rel-card" x="732" y="368">N</text>
+        <text class="rel-card" x="998" y="178" text-anchor="end">1</text>
+        <path class="rel-edge" marker-end="url(#rel-arrow)" d="M 190 620 L 190 540 L 540 540 L 540 430"/>
+        <text class="rel-label" x="360" y="532" text-anchor="middle">delivery</text>
+        <text class="rel-card" x="178" y="608" text-anchor="end">N</text>
+        <text class="rel-card" x="552" y="448">1</text>
+        <path class="rel-edge" marker-end="url(#rel-arrow)" d="M 1010 620 L 1010 580 L 660 580 L 660 430"/>
+        <text class="rel-label" x="830" y="572" text-anchor="middle">delivery</text>
+        <text class="rel-card" x="1022" y="608">N</text>
+        <text class="rel-card" x="672" y="448">1</text>
+        <path class="rel-edge" marker-end="url(#rel-arrow)" d="M 70 665 L 28 665 L 28 36 L 1010 36 L 1010 70"/>
+        <text class="rel-label" x="520" y="56" text-anchor="middle">driver</text>
+        <text class="rel-card" x="48" y="653" text-anchor="end">N</text>
+        <text class="rel-card" x="998" y="62" text-anchor="end">1</text>
+      </svg>
+    </div>
 
   </main>
 
@@ -199,8 +288,8 @@
           <text class="cardinal" x="958" y="56" text-anchor="end">1</text>
         </svg>
 
-        <article class="card clients">
-          <h2>clients</h2>
+        <article class="card customers">
+          <h2>customers</h2>
           <table>
             <tbody>
               <tr><th>id</th><td>bigserial</td><td class="pk">PK</td></tr>
@@ -247,8 +336,8 @@
               <tr><th>address_id</th><td>bigint</td><td class="fk">FK</td></tr>
               <tr><th>customer_id</th><td>bigint</td><td class="fk">FK</td></tr>
               <tr><th>driver_id</th><td>bigint</td><td class="fk">FK</td></tr>
-              <tr><th>price</th><td>integer</td><td></td></tr>
-              <tr><th>currency</th><td>varchar(3)</td><td></td></tr>
+              <tr><th>price</th><td>integer cents</td><td></td></tr>
+              <tr><th>currency</th><td>varchar(3) default BRL</td><td></td></tr>
               <tr><th>payment_status</th><td>varchar(50)</td><td></td></tr>
             </tbody>
           </table>
@@ -274,8 +363,8 @@
               <tr><th>id</th><td>bigserial</td><td class="pk">PK</td></tr>
               <tr><th>delivery_id</th><td>bigint</td><td class="fk">FK</td></tr>
               <tr><th>method</th><td>varchar(50)</td><td></td></tr>
-              <tr><th>amount</th><td>integer</td><td></td></tr>
-              <tr><th>currency</th><td>varchar(3)</td><td></td></tr>
+              <tr><th>amount</th><td>integer cents</td><td></td></tr>
+              <tr><th>currency</th><td>varchar(3) default BRL</td><td></td></tr>
               <tr><th>status</th><td>varchar(50)</td><td></td></tr>
               <tr><th>paid_at</th><td>timestamp</td><td></td></tr>
             </tbody>

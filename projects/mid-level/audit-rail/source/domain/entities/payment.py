@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
 
-from domain.delivery import Delivery
+from domain.entities.delivery import Delivery
 
 
 @dataclass

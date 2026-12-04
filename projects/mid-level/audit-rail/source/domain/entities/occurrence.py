@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from domain.delivery import Delivery
-from domain.driver import Driver
+from domain.entities.delivery import Delivery
+from domain.entities.driver import Driver
 
 
 @dataclass
