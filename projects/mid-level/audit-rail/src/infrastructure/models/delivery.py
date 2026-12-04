@@ -1,0 +1,24 @@
+from __future__ import annotations
+
+from sqlalchemy import BigInteger, ForeignKey, Identity, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .base import Base
+
+
+class Delivery(Base):
+    __tablename__ = "deliveries"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    address_id: Mapped[int] = mapped_column(ForeignKey("addresses.id"), nullable=False)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"), nullable=False)
+    driver_id: Mapped[int] = mapped_column(ForeignKey("drivers.id"), nullable=False)
+    price: Mapped[int] = mapped_column(Integer, nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="BRL")
+    payment_status: Mapped[str] = mapped_column(String(50), nullable=False)
+
+    address: Mapped[Address] = relationship(back_populates="deliveries")
+    customer: Mapped[Customer] = relationship(back_populates="deliveries")
+    driver: Mapped[Driver] = relationship(back_populates="deliveries")
+    occurrences: Mapped[list[Occurrence]] = relationship(back_populates="delivery")
+    payments: Mapped[list[Payment]] = relationship(back_populates="delivery")
