@@ -1,4 +1,4 @@
-from typing import List, Optional, Protocol
+from typing import List, Optional, Protocol, Tuple
 
 from domain.entities.delivery import Delivery
 
@@ -11,4 +11,16 @@ class DeliveryRepository(Protocol):
         ...
 
     def get_by_customer(self, customer_id: int) -> List[Delivery]:
+        ...
+
+    def find_paginated(
+        self,
+        page: int,
+        size: int = 10,
+        status: Optional[str] = None,
+        period: Optional[tuple] = None,
+        customer_id: Optional[int] = None,
+        driver_id: Optional[int] = None,
+        refunded: Optional[bool] = None,
+    ) -> Tuple[List[Delivery], int]:
         ...

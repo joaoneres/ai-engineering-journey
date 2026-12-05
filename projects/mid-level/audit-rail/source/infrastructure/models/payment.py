@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Identity, Integer, String
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Identity, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base
@@ -19,5 +19,6 @@ class Payment(Base):
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="BRL")
     status: Mapped[str] = mapped_column(String(50), nullable=False)
     paid_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    refunded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     delivery: Mapped[Delivery] = relationship(back_populates="payments")

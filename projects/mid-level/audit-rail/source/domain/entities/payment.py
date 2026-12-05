@@ -14,3 +14,4 @@ class Payment:
     status: str
     paid_at: Optional[datetime] = None
     currency: str = "BRL"
+    refunded: bool = False

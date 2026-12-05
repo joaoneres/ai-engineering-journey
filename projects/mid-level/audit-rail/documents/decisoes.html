@@ -173,7 +173,11 @@
         </tr>
         <tr>
           <td>Payments</td>
-          <td>One payments table only. A delivery has many payments, and each payment belongs only to that delivery. The delivery stores payment_status. Subpayments and refunds tables were removed</td>
+          <td>One payments table. A delivery has many payments (Pix, boleto, credit card), and each payment belongs only to that delivery. The delivery stores payment_status. Subpayments were removed</td>
+        </tr>
+        <tr>
+          <td>Refunds</td>
+          <td>The refund flow stays inside the existing payments structure. There is no separate refunds table and no refund entity. One delivery has many payments (Pix, boleto, credit card). Occurrences relate to deliveries. When a refund is completed, the payment status becomes refunded and the delivery status becomes cancelled. The CLI menu keeps the approve-refund action. Recorded only; not implemented yet</td>
         </tr>
         <tr>
           <td>Payment sum</td>

@@ -1,11 +1,12 @@
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
-from sqlalchemy import select
+from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from domain.entities.delivery import Delivery
 from infrastructure.database.connection import SessionLocal
 from infrastructure.models.delivery import Delivery as DeliveryModel
+from infrastructure.models.payment import Payment as PaymentModel
 from infrastructure.repositories.address_repository import SqlAlchemyAddressRepository
 from infrastructure.repositories.customer_repository import SqlAlchemyCustomerRepository
 from infrastructure.repositories.driver_repository import SqlAlchemyDriverRepository
@@ -50,6 +51,63 @@ class SqlAlchemyDeliveryRepository:
                 .options(*_DELIVERY_LOAD)
             ).all()
             return [self._to_delivery(row) for row in rows]
+
+    def find_paginated(
+        self,
+        page: int,
+        size: int = 10,
+        status: Optional[str] = None,
+        period: Optional[tuple] = None,
+        customer_id: Optional[int] = None,
+        driver_id: Optional[int] = None,
+        refunded: Optional[bool] = None,
+    ) -> Tuple[List[Delivery], int]:
+        with session_scope(self) as session:
+            conditions = self._page_filters(
+                status, period, customer_id, driver_id, refunded
+            )
+            count_query = select(func.count()).select_from(DeliveryModel)
+            page_query = select(DeliveryModel).order_by(DeliveryModel.id)
+            if conditions:
+                count_query = count_query.where(*conditions)
+                page_query = page_query.where(*conditions)
+            total = session.scalar(count_query)
+            offset = (page - 1) * size if page > 0 else 0
+            rows = session.scalars(
+                page_query.offset(offset).limit(size).options(*_DELIVERY_LOAD)
+            ).all()
+            return [self._to_delivery(row) for row in rows], total or 0
+
+    @staticmethod
+    def _page_filters(status, period, customer_id, driver_id, refunded):
+        conditions = []
+        if status:
+            conditions.append(DeliveryModel.payment_status == status)
+        if customer_id is not None:
+            conditions.append(DeliveryModel.customer_id == customer_id)
+        if driver_id is not None:
+            conditions.append(DeliveryModel.driver_id == driver_id)
+        if refunded is not None:
+            refunded_payment = exists().where(
+                PaymentModel.delivery_id == DeliveryModel.id,
+                PaymentModel.refunded.is_(True),
+            )
+            conditions.append(refunded_payment if refunded else ~refunded_payment)
+        start, end = (None, None)
+        if period:
+            start, end = period
+        paid_in_period = []
+        if start is not None:
+            paid_in_period.append(PaymentModel.paid_at >= start)
+        if end is not None:
+            paid_in_period.append(PaymentModel.paid_at <= end)
+        if paid_in_period:
+            conditions.append(
+                exists().where(
+                    PaymentModel.delivery_id == DeliveryModel.id, *paid_in_period
+                )
+            )
+        return conditions
 
     @staticmethod
     def _to_delivery(row: DeliveryModel) -> Delivery:

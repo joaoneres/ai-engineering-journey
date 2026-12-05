@@ -60,6 +60,7 @@ class SqlAlchemyPaymentRepository:
             status=row.status,
             paid_at=row.paid_at,
             currency=row.currency,
+            refunded=row.refunded,
         )
 
     @staticmethod
@@ -70,6 +71,7 @@ class SqlAlchemyPaymentRepository:
         row.status = payment.status
         row.paid_at = payment.paid_at
         row.currency = payment.currency
+        row.refunded = payment.refunded
 
     @staticmethod
     def _upsert(session: Session, entity_id: int) -> PaymentModel:
