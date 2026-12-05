@@ -10,4 +10,7 @@ class CachedSummaryUseCase:
 
     def execute(self):
         with self._unit_of_work as unit_of_work:
-            return unit_of_work.cache.save(_SUMMARY_KEY, _SUMMARY_TTL_SECONDS)
+            unit_of_work.redis.set(
+                _SUMMARY_KEY, "{}", ex=_SUMMARY_TTL_SECONDS
+            )
+            return _SUMMARY_KEY

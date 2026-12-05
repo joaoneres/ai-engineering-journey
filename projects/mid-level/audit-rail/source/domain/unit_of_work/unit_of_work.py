@@ -1,6 +1,7 @@
 from typing import Protocol
 
 from domain.repositories.address_repository import AddressRepository
+from domain.repositories.audit_event_repository import AuditEventRepository
 from domain.repositories.customer_repository import CustomerRepository
 from domain.repositories.delivery_repository import DeliveryRepository
 from domain.repositories.driver_repository import DriverRepository
@@ -15,6 +16,7 @@ class UnitOfWork(Protocol):
     deliveries: DeliveryRepository
     occurrences: OccurrenceRepository
     payments: PaymentRepository
+    audit_events: AuditEventRepository
 
     def commit(self) -> None:
         ...

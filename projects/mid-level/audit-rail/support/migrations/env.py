@@ -9,7 +9,7 @@ SRC = PROJECT_ROOT / "source"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from infrastructure.database.connection import engine
+from infrastructure.database.postgres import engine
 from infrastructure.models.base import Base
 import infrastructure.models  # noqa: F401
 
@@ -35,7 +35,7 @@ def run_migrations_offline():
 
 
 def run_migrations_online():
-    """Run migrations on the engine from infrastructure.database.connection."""
+    """Run migrations on the engine from infrastructure.database.postgres."""
     with engine.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)
 

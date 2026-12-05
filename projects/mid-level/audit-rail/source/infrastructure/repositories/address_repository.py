@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from domain.entities.address import Address
-from infrastructure.database.connection import SessionLocal
+from infrastructure.database.postgres import SessionLocal
 from infrastructure.models.address import Address as AddressModel
 from infrastructure.repositories.session_scope import session_scope
 

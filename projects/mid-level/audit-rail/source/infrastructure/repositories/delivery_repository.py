@@ -4,7 +4,7 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from domain.entities.delivery import Delivery
-from infrastructure.database.connection import SessionLocal
+from infrastructure.database.postgres import SessionLocal
 from infrastructure.models.delivery import Delivery as DeliveryModel
 from infrastructure.models.payment import Payment as PaymentModel
 from infrastructure.repositories.address_repository import SqlAlchemyAddressRepository

@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from domain.entities.occurrence import Occurrence
-from infrastructure.database.connection import SessionLocal
+from infrastructure.database.postgres import SessionLocal
 from infrastructure.models.delivery import Delivery as DeliveryModel
 from infrastructure.models.occurrence import Occurrence as OccurrenceModel
 from infrastructure.repositories.delivery_repository import SqlAlchemyDeliveryRepository

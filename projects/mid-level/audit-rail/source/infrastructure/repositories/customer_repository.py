@@ -3,7 +3,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from domain.entities.customer import Customer
-from infrastructure.database.connection import SessionLocal
+from infrastructure.database.postgres import SessionLocal
 from infrastructure.models.customer import Customer as CustomerModel
 from infrastructure.repositories.session_scope import session_scope
 
