@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>simple-batch-lane</title>
+  <style>
+    :root {
+      --paper: #f3efe6;
+      --ink: #1c1915;
+      --muted: #5c564c;
+      --line: #e0d6c6;
+      --card: #fffdf8;
+      --head: #14261e;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      line-height: 1.5;
+    }
+    header.top {
+      background: var(--head);
+      color: #f6f1e7;
+      padding: 2.4rem 1.4rem 1.8rem;
+    }
+    header.top .inner, main { max-width: 1180px; margin: 0 auto; }
+    .kicker {
+      margin: 0 0 0.4rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 0.74rem;
+      color: #b7cfc3;
+    }
+    h1 { margin: 0; font-size: 2.15rem; font-weight: 600; letter-spacing: -0.02em; }
+    header.top p.lead { margin: 0.7rem 0 0; max-width: 42rem; color: #e4ecdf; }
+    nav {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1.3rem;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 0.86rem;
+    }
+    nav a { color: #d5eadf; }
+    main { padding: 1.6rem 1.4rem 3rem; }
+    section { margin: 0 0 1.6rem; }
+    h2 {
+      margin: 0 0 0.7rem;
+      font-size: 1.35rem;
+      font-weight: 600;
+    }
+    .box, .prose {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1rem 1.15rem;
+    }
+    .box p, .prose p { margin: 0; }
+    .prose p + p { margin-top: 0.75rem; }
+    .closed {
+      margin: 0.9rem 0 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.35rem 1rem;
+      color: var(--muted);
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 0.86rem;
+    }
+    .note { margin: 0 0 0.55rem; color: var(--muted); font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.8rem; }
+    ul { margin: 0; padding-left: 1.05rem; }
+    li + li { margin-top: 0.28rem; }
+    .checks { display: grid; gap: 0.85rem; }
+    .checks h3 {
+      margin: 0 0 0.35rem;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 0.92rem;
+      font-weight: 650;
+    }
+    .checks ul { margin: 0; padding-left: 1.15rem; }
+    .checks li + li { margin-top: 0.22rem; }
+    .checks article {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 0.85rem 1rem 0.95rem;
+    }
+    .ladder { display: grid; gap: 1.15rem; }
+    .ladder h3 {
+      margin: 0.35rem 0 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 650;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #8a5a12;
+    }
+    .ladder ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.5rem;
+    }
+    .ladder ol > li {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.65rem 0.85rem 0.7rem 3.15rem;
+    }
+    .ladder ol > li::before {
+      counter-increment: step;
+      content: counter(step, decimal-leading-zero);
+      position: absolute;
+      left: 0.75rem;
+      top: 0.72rem;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 650;
+      color: #8a5a12;
+    }
+    .ladder { counter-reset: step; }
+    .ladder .dec { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.95rem; font-weight: 650; }
+    .ladder .why { margin: 0.15rem 0 0.35rem; color: var(--muted); font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.8rem; }
+    .ladder ul { margin: 0; padding-left: 1.1rem; font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.86rem; }
+    @media (max-width: 720px) {
+      .closed { grid-template-columns: 1fr; }
+      h1 { font-size: 1.7rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="inner">
+      <p class="kicker">FilaFácil Logística · data engineering</p>
+      <h1>simple-batch-lane</h1>
+      <p class="lead">O que o pipeline faz, o que a entrega exige e as decisões, da mais simples à mais complexa.</p>
+      <nav>
+        <a href="#essencial">Essencial</a>
+        <a href="#contexto">Contexto</a>
+        <a href="#entrega">Entrega</a>
+        <a href="#decisoes">Decisões</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section id="essencial">
+      <h2>1. O essencial</h2>
+      <div class="box">
+        <p>A FilaFácil recebe todo dia coletas em CSV, ocorrências em JSON, entregas em Parquet e o cadastro de clientes e unidades numa tabela. O projeto é um pipeline batch local que valida essas fontes, normaliza, cruza, agrega e grava o resultado em camada bruta, processada e consolidada, com partição por data, versão da execução e log do que foi lido, descartado e gravado.</p>
+      </div>
+    </section>
+
+    <section id="contexto">
+      <h2>2. O que o pipeline precisa fazer</h2>
+      <div class="prose">
+        <p>Os quatro arquivos do dia não conversam. Alguém junta isso na mão, o status muda de grafia entre as fontes e uma linha some sem rastro. O relatório de desempenho deixa de ser confiável. O estudo substitui essa consolidação manual por um fluxo com dono em cada etapa.</p>
+        <p>A ingestão lê as quatro fontes e só segue se o arquivo existe e o formato fecha. A transformação padroniza nomes, datas, status, regiões e identificadores, tira incompleto, duplicado e fora do padrão, e só então faz o join com clientes e unidades. A agregação roda em cima desse dado já normalizado: totais por data, região, status e cliente, incluindo coletas, atrasos, entregas concluídas e ocorrências por região. A carga grava arquivos e a tabela relacional, separados nas três camadas, particionados por data e marcados com a versão da execução.</p>
+        <p>O runner encadeia as etapas, repete só o ponto que pode falhar de novo e registra início, fim, duração, status e contagens. Uma execução fecha quando, em cada etapa, o que entrou é a soma do que foi gravado com o que foi descartado. Dados simulados servem, desde que pareçam um dia da operação: código, cliente, região, status, datas e tipo de ocorrência.</p>
+        <p>Já está fechado pelo case:</p>
+        <ul class="closed">
+          <li>Batch local, numa sessão de trabalho.</li>
+          <li>Sem nuvem, streaming, dashboard ou orquestrador corporativo.</li>
+          <li>Sem governança avançada e sem banco distribuído.</li>
+          <li>Quatro fontes: CSV, JSON, Parquet e tabela relacional.</li>
+          <li>Camadas bruta, processada e consolidada.</li>
+          <li>Partição por data e versão da execução.</li>
+          <li>Normalizar antes de juntar e de agregar.</li>
+          <li>Retry sem esconder erro permanente.</li>
+          <li>Nenhuma linha some sem entrar na conta.</li>
+          <li>Log com início, fim, tempo e contagens.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="entrega">
+      <h2>3. O que o PDF exige para a entrega</h2>
+      <p class="note">O projeto conta como entregue quando cada item abaixo existe e pode ser conferido na máquina. Transformação e orquestração pesam mais.</p>
+      <div class="checks">
+        <article>
+          <h3>Fontes</h3>
+          <ul>
+            <li>CSV de coletas, com código da coleta, cliente, região, responsável, status, prazo previsto, prazo realizado e data da operação.</li>
+            <li>JSON de ocorrências, com tipo, descrição, coleta ou entrega relacionada, data, responsável pelo registro e status de resolução.</li>
+            <li>Parquet de entregas, com identificador, região, data de conclusão, prazo original, status final, indicador de atraso, cliente e unidade atendida.</li>
+            <li>Tabela relacional de clientes e unidades, com cadastro, região de atuação e identificador único.</li>
+            <li>As quatro fontes lidas e consolidadas num único modelo.</li>
+            <li>Dado simulado aceito, desde que pareça a operação: código, cliente, região, status, datas e tipo de ocorrência.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Etapas</h3>
+          <ul>
+            <li>Ingestão das quatro fontes.</li>
+            <li>Validação de existência e de formato antes de qualquer processamento.</li>
+            <li>Nenhuma transformação antes da ingestão válida do bruto.</li>
+            <li>Transformação e normalização.</li>
+            <li>Carga em arquivos finais e na tabela relacional.</li>
+            <li>Particionamento por data.</li>
+            <li>Controle de versão da execução.</li>
+            <li>Orquestração com dependência entre etapas.</li>
+            <li>Retry em ponto de falha, sem esconder erro permanente.</li>
+            <li>Logs de execução.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Transformação</h3>
+          <ul>
+            <li>Nomes de campos padronizados.</li>
+            <li>Datas, status, regiões e identificadores normalizados.</li>
+            <li>Formato de data uniforme.</li>
+            <li>Registros inválidos, incompletos ou fora do padrão removidos antes de join e de agregação.</li>
+            <li>Join de coletas, entregas e ocorrências com clientes e unidades.</li>
+            <li>Join, filtro e agregação só em cima de dado já normalizado.</li>
+            <li>Totais por data, região, status e cliente.</li>
+            <li>Medidas de coletas, atrasos, entregas concluídas e ocorrências por região.</li>
+            <li>Métricas simples do desempenho logístico diário.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Saída</h3>
+          <ul>
+            <li>Camada bruta, camada processada e camada consolidada.</li>
+            <li>Cada camada com a saída da sua etapa, particionada por data.</li>
+            <li>Versão da execução registrada junto da saída.</li>
+            <li>Dado tratado gravado em arquivo e na tabela relacional.</li>
+            <li>A tabela relacional também é o destino da carga final consolidada.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Orquestração e log</h3>
+          <ul>
+            <li>Etapas isoladas, cada uma com entrada, saída e responsabilidade.</li>
+            <li>Uma etapa posterior não roda se a anterior da qual ela depende falhou.</li>
+            <li>Retry só onde a falha pode passar; erro permanente continua visível.</li>
+            <li>Nenhum registro some fora da conta de lidos, descartados e gravados.</li>
+            <li>Log com início, fim, duração de cada etapa e status.</li>
+            <li>Log com quantidade lida, descartada e gravada.</li>
+            <li>Log útil para achar a falha, sem encher a execução.</li>
+            <li>Tudo isso conferível localmente, sem nuvem.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Pacote</h3>
+          <ul>
+            <li>Repositório Git configurado.</li>
+            <li>Linguagem escolhida, com arquivos locais e uma tabela relacional simples.</li>
+            <li>README escrito.</li>
+            <li>Log de uma execução real revisado antes do push.</li>
+            <li>Commit final.</li>
+            <li>Push para o repositório remoto.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Fora da entrega</h3>
+          <ul>
+            <li>Nuvem, streaming e volume grande de dado real.</li>
+            <li>Dashboard, governança avançada e orquestrador corporativo.</li>
+            <li>Banco distribuído.</li>
+            <li>Escopo maior do que uma pessoa fecha em cerca de seis horas.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section id="decisoes">
+      <h2>4. Decisões, da mais simples à mais complexa</h2>
+      <p class="note">Cada item sai de um requisito da entrega e ainda está em aberto. A ordem é a ordem de fechá-los: o que não muda regra vem antes do que amarra modelo, carga e log.</p>
+      <div class="ladder">
+        <h3>Escolhas de minutos</h3>
+        <ol>
+        <li><p class="dec">Linguagem</p><p class="why">O pacote pede uma linguagem escolhida.</p><ul><li>Python</li><li>Java</li><li>Outra, desde que leia CSV, JSON, Parquet e grave numa tabela local</li></ul></li>
+        <li><p class="dec">Versão mínima</p><p class="why">O README e a próxima máquina precisam saber em qual runtime a entrega foi feita.</p><ul><li>Uma versão só, declarada</li><li>Um intervalo, por exemplo Python 3.11 ou superior</li></ul></li>
+        <li><p class="dec">Bibliotecas com versão fixa</p><p class="why">Parquet e banco quase sempre exigem biblioteca. A sessão de seis horas quebra se a versão mudar.</p><ul><li>Só o leitor de Parquet e o driver do banco, com versão fixa</li><li>Uma lista maior, também com versão fixa</li><li>Instalar sem travar versão</li></ul></li>
+        <li><p class="dec">Onde o Git deste estudo vive</p><p class="why">A entrega pede repositório, commit final e push.</p><ul><li>Commits na pasta do projeto, dentro do repositório da jornada</li><li>Repositório Git só desta pasta</li></ul></li>
+        <li><p class="dec">Comando que roda o pipeline</p><p class="why">A conferência local precisa de um jeito único de executar.</p><ul><li>Um comando sem argumento, com pastas e data fixas</li><li>Argumentos de pasta de entrada, pasta de saída e data</li></ul></li>
+        <li><p class="dec">Nomes das três pastas</p><p class="why">A saída pede camada bruta, processada e consolidada.</p><ul><li>bruta, processada, consolidada</li><li>raw, processed, consolidated</li></ul></li>
+        <li><p class="dec">Onde ficam entrada, saída e log</p><p class="why">Ingestão, carga e log precisam de um lugar estável no disco.</p><ul><li>Três pastas irmãs na raiz do projeto: entrada, saida, logs</li><li>Entrada e log na raiz, e as três camadas dentro de saida</li></ul></li>
+        <li><p class="dec">Origem da amostra</p><p class="why">Dado simulado serve, e a conferência precisa repetir o mesmo arquivo.</p><ul><li>Arquivos escritos à mão e commitados</li><li>Gerador com semente fixa</li><li>Gerador e a amostra que ele produziu, os dois no Git</li></ul></li>
+        <li><p class="dec">Tamanho da amostra</p><p class="why">O case dispensa volume real. O tamanho muda como se confere a conta.</p><ul><li>Poucas dezenas de linhas por fonte</li><li>Algumas centenas de linhas por fonte</li></ul></li>
+        <li><p class="dec">Dias dentro da amostra</p><p class="why">A partição por data só aparece se houver data de verdade.</p><ul><li>Um dia</li><li>Três dias, com um deles sem ocorrência</li></ul></li>
+        <li><p class="dec">Defeito na amostra</p><p class="why">Limpeza e descarte só são conferíveis se a amostra quebrar o padrão.</p><ul><li>Defeitos plantados: data inválida, status estranho, id vazio, duplicata, órfão</li><li>Amostra limpa no fluxo principal e defeitos num conjunto à parte</li><li>Amostra limpa</li></ul></li>
+        <li><p class="dec">Encoding do CSV</p><p class="why">Região e responsável vêm em português.</p><ul><li>UTF-8</li><li>Latin-1</li></ul></li>
+        <li><p class="dec">Delimitador e cabeçalho do CSV</p><p class="why">A validação de formato compara o arquivo com uma regra explícita.</p><ul><li>Vírgula, cabeçalho, aspas quando o texto tiver vírgula</li><li>Ponto e vírgula, cabeçalho, aspas</li><li>Vírgula, sem cabeçalho, ordem fixa das colunas</li></ul></li>
+        <li><p class="dec">Forma do arquivo JSON</p><p class="why">A contagem de lidos depende do que é um registro.</p><ul><li>Um array de objetos</li><li>NDJSON, um objeto por linha</li><li>Um arquivo por ocorrência</li></ul></li>
+        <li><p class="dec">Motor da tabela relacional</p><p class="why">A entrega pede tabela relacional simples, local, sem banco distribuído.</p><ul><li>SQLite num arquivo</li><li>Postgres local</li><li>DuckDB em arquivo</li></ul></li>
+        <li><p class="dec">Cadastro e carga no mesmo banco</p><p class="why">A tabela é fonte de join e também destino da carga final.</p><ul><li>Um arquivo, com tabelas de cadastro separadas das tabelas consolidadas</li><li>Dois arquivos: um só de leitura para o cadastro, outro para a carga</li></ul></li>
+        <li><p class="dec">Formato do log</p><p class="why">Início, fim, duração, status e contagens precisam ser comparáveis.</p><ul><li>Texto com campos em ordem fixa</li><li>JSON lines, um objeto por evento</li></ul></li>
+        <li><p class="dec">Destino do log</p><p class="why">O log é revisado antes do push, inclusive depois que o terminal fechou.</p><ul><li>Arquivo por execução e o mesmo conteúdo no stdout</li><li>Só stdout</li><li>Só arquivo</li></ul></li>
+        <li><p class="dec">Idioma dos valores gravados</p><p class="why">Status, região e tipo aparecem no arquivo consolidado e na tabela.</p><ul><li>Português sem acento: concluida, sudeste, aberta</li><li>Inglês: completed, southeast, open</li></ul></li>
+        <li><p class="dec">Profundidade do README</p><p class="why">A entrega pede README. O contrato das colunas pode viver nele ou só no código.</p><ul><li>Como gerar a amostra, como rodar e como ler o log</li><li>Isso mais as colunas canônicas e os motivos de descarte</li><li>Isso mais o schema das tabelas de destino</li></ul></li>
+        </ol>
+        <h3>Contrato das fontes</h3>
+        <ol>
+        <li><p class="dec">Colunas do CSV de coletas</p><p class="why">A fonte precisa carregar código da coleta, cliente, região, responsável, status, prazo previsto, prazo realizado e data da operação.</p><ul><li>Esses oito campos, com esses papéis</li><li>Esses oito mais colunas extras que o pipeline ignora</li><li>Esses oito sem responsável</li></ul></li>
+        <li><p class="dec">Colunas do JSON de ocorrências</p><p class="why">A fonte precisa carregar tipo, descrição, vínculo com coleta ou entrega, data, responsável e status de resolução.</p><ul><li>Esses campos, com descrição obrigatória</li><li>Os mesmos, com descrição opcional</li></ul></li>
+        <li><p class="dec">Colunas do Parquet de entregas</p><p class="why">A fonte precisa carregar identificador, região, data de conclusão, prazo original, status final, indicador de atraso, cliente e unidade.</p><ul><li>Esses oito campos</li><li>Sem unidade, obtida só pelo cliente</li><li>Sem região, obtida só pelo cadastro</li></ul></li>
+        <li><p class="dec">Forma do cadastro</p><p class="why">O case fala em clientes e unidades, as duas com identificador e região de atuação.</p><ul><li>Tabela de unidades e tabela de clientes, com o cliente apontando para a unidade</li><li>Uma tabela só, com cliente e unidade na mesma linha</li></ul></li>
+        <li><p class="dec">Tipo da chave de cliente e de unidade</p><p class="why">O join usa o mesmo código que está nos arquivos.</p><ul><li>Texto de negócio, igual ao código do CSV, do JSON e do Parquet</li><li>Inteiro surrogate, com o código de negócio numa coluna à parte</li></ul></li>
+        <li><p class="dec">Onde a região do cadastro fica</p><p class="why">A métrica por região precisa de uma fonte quando a operação não trouxer região.</p><ul><li>Só na unidade</li><li>Só no cliente</li><li>Nas duas</li></ul></li>
+        <li><p class="dec">Formato das datas na entrada</p><p class="why">Cada fonte traz datas, e a normalização precisa de uma grafia de partida.</p><ul><li>ISO em todas as fontes</li><li>Dia/mês/ano em todas as fontes</li><li>Grafia diferente por fonte, declarada</li></ul></li>
+        <li><p class="dec">Tipo do indicador de atraso</p><p class="why">O Parquet traz indicador de atraso e status final, sem tipo.</p><ul><li>Booleano</li><li>Texto sim/nao</li><li>Inteiro 0/1</li></ul></li>
+        <li><p class="dec">Status da coleta na fonte</p><p class="why">Status é campo textual e entra na normalização.</p><ul><li>Já canônico</li><li>Sinônimos e caixa diferente, de propósito</li></ul></li>
+        <li><p class="dec">Status da entrega na fonte</p><p class="why">Status final da entrega é outro vocabulário, separado do da coleta.</p><ul><li>Já canônico</li><li>Sinônimos e caixa diferente, de propósito</li></ul></li>
+        <li><p class="dec">Tipo e resolução da ocorrência na fonte</p><p class="why">Tipo de ocorrência e status de resolução são listas textuais.</p><ul><li>Listas fechadas, com um sinônimo sujo na amostra</li><li>Listas fechadas já canônicas</li><li>Texto livre</li></ul></li>
+        <li><p class="dec">Vínculo da ocorrência</p><p class="why">A ocorrência aponta para uma coleta ou para uma entrega.</p><ul><li>Dois campos, id da coleta e id da entrega, exatamente um preenchido</li><li>Um par tipo do vínculo mais o id</li></ul></li>
+        <li><p class="dec">Grafia de vazio</p><p class="why">Campo incompleto sai antes do join. A grafia precisa ser uma só.</p><ul><li>Célula em branco</li><li>O token NULL</li><li>Os dois, tratados como o mesmo vazio</li></ul></li>
+        <li><p class="dec">O que a validação de formato confere</p><p class="why">Existência e formato vêm antes de qualquer processamento.</p><ul><li>Existe, extensão esperada, parse completo e colunas obrigatórias</li><li>Existe e o parse não falha</li><li>Existe, e o schema só é checado na transformação</li></ul></li>
+        <li><p class="dec">Fonte ausente</p><p class="why">Validar existência muda o status da execução.</p><ul><li>Aborta</li><li>Segue com as outras e marca falha</li><li>Segue e marca sucesso parcial</li></ul></li>
+        <li><p class="dec">Parse quebrado</p><p class="why">Formato inválido pode ser o arquivo inteiro ou uma célula.</p><ul><li>Sintaxe quebrada rejeita a fonte; célula ruim espera a limpeza</li><li>Qualquer erro rejeita a fonte</li><li>Qualquer erro vira descarte de linha e o resto segue</li></ul></li>
+        <li><p class="dec">O que a camada bruta guarda</p><p class="why">Nenhuma transformação ocorre antes da ingestão válida.</p><ul><li>Cópia fiel do CSV, do JSON e do Parquet, mais extrato fiel do cadastro</li><li>Já convertido para um formato interno único</li></ul></li>
+        <li><p class="dec">Data e execução no caminho</p><p class="why">Partição por data e versão da execução precisam aparecer na pasta.</p><ul><li>camada/fonte/data/execucao</li><li>camada/execucao/fonte</li><li>camada/fonte/data, com a execução só no log</li></ul></li>
+        </ol>
+        <h3>Limpeza e nomes</h3>
+        <ol>
+        <li><p class="dec">Mapa de nomes</p><p class="why">Nomes de campos precisam ficar padronizados antes do join.</p><ul><li>Um dicionário por fonte: nome de origem para nome canônico</li><li>As fontes já nascem com o nome canônico</li></ul></li>
+        <li><p class="dec">Data na saída</p><p class="why">O formato de data fica uniforme para a partição e para o total por data.</p><ul><li>Só o dia, em ISO, sem hora</li><li>Data e hora, quando a fonte tiver hora</li></ul></li>
+        <li><p class="dec">Forma do identificador</p><p class="why">O mesmo cliente precisa casar no arquivo e no cadastro.</p><ul><li>Texto, trim, caixa alta, sem espaço interno</li><li>Texto só com trim</li><li>Inteiro, e o que não converte é descartado</li></ul></li>
+        <li><p class="dec">Caixa e acento</p><p class="why">Sudeste e SUDESTE não podem virar duas regiões por acaso.</p><ul><li>Trim, caixa baixa e sem acento em região, status e tipo</li><li>Só trim; acento diferente é outro valor</li><li>A mesma limpeza também na descrição e no responsável</li></ul></li>
+        <li><p class="dec">Região fora da lista</p><p class="why">Região é eixo de métrica. Valor novo cria grupo ou sai da conta.</p><ul><li>Descarta a linha</li><li>Grava nao_informada e conta à parte</li><li>Falha a etapa</li></ul></li>
+        <li><p class="dec">Campo obrigatório vazio</p><p class="why">Incompleto sai antes do join e da agregação.</p><ul><li>Lista de obrigatórios por fonte</li><li>Qualquer campo vazio descarta a linha</li><li>Vazio só descarta quando o campo é chave de join</li></ul></li>
+        <li><p class="dec">Chave de duplicata</p><p class="why">Fora do padrão inclui duplicata. A chave é de negócio.</p><ul><li>Coleta pelo código; entrega pelo id; ocorrência por tipo, vínculo, data e responsável; cadastro pelo código</li><li>Linha inteira igual</li><li>Só o identificador principal, e ocorrência sem id próprio não tem duplicata</li></ul></li>
+        <li><p class="dec">Qual cópia da duplicata fica</p><p class="why">Remover duplicata muda o total gravado.</p><ul><li>As duas saem</li><li>Fica a primeira</li><li>Fica a última</li></ul></li>
+        <li><p class="dec">Onde o registro rejeitado fica</p><p class="why">Nenhum registro some fora da conta de lidos, descartados e gravados.</p><ul><li>Arquivo de rejeitados, com motivo, na camada processada</li><li>Só o contador no log</li><li>Arquivo de rejeitados e contador</li></ul></li>
+        <li><p class="dec">Lista de motivos</p><p class="why">O log soma descartados. Motivo livre não soma.</p><ul><li>Conjunto fechado: vazio, data, status, tipo, duplicata, regiao, orfao, vinculo</li><li>Texto livre em cada regra</li></ul></li>
+        </ol>
+        <h3>Modelo consolidado</h3>
+        <ol>
+        <li><p class="dec">O que é uma linha do modelo único</p><p class="why">As quatro fontes terminam num único modelo.</p><ul><li>Três detalhes enriquecidos: coletas, entregas e ocorrências, mais as métricas</li><li>Um fato único, com o tipo da operação</li><li>Só as métricas, sem guardar detalhe</li></ul></li>
+        <li><p class="dec">Chave entre coleta e entrega</p><p class="why">O case liga a ocorrência a uma coleta ou a uma entrega. Não dá chave entre coleta e entrega.</p><ul><li>Sem elo: as duas se encontram por cliente, unidade, região e data</li><li>A amostra ganha um id de vínculo que o case não descreveu</li><li>A ocorrência é o único registro que pode apontar para os dois</li></ul></li>
+        <li><p class="dec">Operação sem cliente no cadastro</p><p class="why">O join com clientes e unidades não pode apagar linha sem deixar rastro.</p><ul><li>Rejeita a operação com motivo orfao</li><li>Mantém a operação com cliente vazio e conta à parte</li><li>Falha a etapa</li></ul></li>
+        <li><p class="dec">Ocorrência sem a operação citada</p><p class="why">A métrica de ocorrências por região precisa da região de alguém.</p><ul><li>Rejeita a ocorrência</li><li>Mantém, fora da métrica por região</li><li>Mantém e usa a região do cliente, se ele existir</li></ul></li>
+        <li><p class="dec">Unidade da entrega ausente no cadastro</p><p class="why">A entrega traz unidade atendida. O cadastro pode não ter essa unidade.</p><ul><li>Rejeita a entrega</li><li>Grava a entrega e marca a unidade como desconhecida</li></ul></li>
+        <li><p class="dec">Duas regiões na mesma linha</p><p class="why">A operação e o cadastro podem trazer regiões diferentes. A agregação usa uma.</p><ul><li>Vale a região da operação</li><li>Vale a região do cadastro</li><li>Divergência rejeita a linha</li></ul></li>
+        <li><p class="dec">O que conta como atraso</p><p class="why">A coleta tem prazo previsto e realizado. A entrega tem indicador de atraso.</p><ul><li>Só o indicador do Parquet</li><li>Só prazo realizado maior que prazo previsto na coleta</li><li>Os dois números, em colunas separadas</li></ul></li>
+        <li><p class="dec">Forma dos totais</p><p class="why">A entrega pede totais por data, região, status e cliente.</p><ul><li>Quatro tabelas, uma por eixo</li><li>Essas quatro mais pares: data e região, região e status, cliente e data</li><li>Todas as combinações</li></ul></li>
+        <li><p class="dec">Grupo com contagem zero</p><p class="why">Região sem ocorrência some ou aparece zerada.</p><ul><li>Só aparecem grupos com contagem positiva</li><li>Grupo da lista fechada ou do cadastro aparece com zero</li></ul></li>
+        <li><p class="dec">Região da ocorrência na métrica</p><p class="why">A ocorrência não tem região própria. A métrica por região usa o vínculo.</p><ul><li>Região da coleta ou da entrega apontada</li><li>Região do cliente dessa operação</li><li>Região da unidade dessa operação</li></ul></li>
+        <li><p class="dec">Fronteira entre processada e consolidada</p><p class="why">As três camadas têm responsabilidade diferente.</p><ul><li>Processada: detalhe normalizado e limpo, ainda sem join. Consolidada: detalhe enriquecido e métricas</li><li>Processada: detalhe já com join. Consolidada: só métricas</li><li>As duas com o mesmo conteúdo, em formatos diferentes</li></ul></li>
+        <li><p class="dec">Onde a métrica é gravada</p><p class="why">Dado tratado vai para arquivo e para a tabela relacional.</p><ul><li>Arquivo na camada consolidada e tabela</li><li>Só arquivo</li><li>Só tabela</li></ul></li>
+        <li><p class="dec">Tabelas que a carga cria</p><p class="why">A carga final consolidada também mora na tabela relacional.</p><ul><li>Uma tabela de detalhe por entidade e uma de métricas</li><li>Uma tabela larga com o fato único</li><li>Só as métricas na tabela; o detalhe fica em arquivo</li></ul></li>
+        </ol>
+        <h3>Execução</h3>
+        <ol>
+        <li><p class="dec">Data da partição</p><p class="why">A saída é particionada por data. Há a data do fato e a data da corrida.</p><ul><li>Data do fato</li><li>Data em que o pipeline rodou</li></ul></li>
+        <li><p class="dec">Data de cada entidade</p><p class="why">Coleta, entrega e ocorrência podem cair em dias diferentes.</p><ul><li>Cada fato na pasta da sua própria data</li><li>Tudo na data pedida pela execução</li><li>Tudo na data da coleta, quando houver coleta ligada</li></ul></li>
+        <li><p class="dec">Identificador da execução</p><p class="why">A versão da execução fica registrada junto da saída e do log.</p><ul><li>Carimbo UTC compacto</li><li>UUID</li><li>Inteiro crescente guardado num arquivo</li></ul></li>
+        <li><p class="dec">Segunda execução do mesmo dia</p><p class="why">Versão de execução perde o sentido se a nova apaga a anterior sem regra.</p><ul><li>As duas convivem, cada uma com seu identificador</li><li>A mais nova substitui a anterior naquela data</li></ul></li>
+        <li><p class="dec">Execução vigente</p><p class="why">Quem lê a saída precisa saber qual versão usar.</p><ul><li>Um ponteiro por data, atualizado só no sucesso</li><li>Sem ponteiro: vale o identificador mais recente no nome</li><li>Toda execução bem-sucedida fica disponível e o leitor escolhe</li></ul></li>
+        <li><p class="dec">Como as etapas se separam</p><p class="why">Cada etapa tem entrada, saída e responsabilidade, com tempo próprio no log.</p><ul><li>Funções chamadas em sequência por um runner</li><li>Um processo do sistema por etapa</li><li>Um bloco contínuo, sem fronteira</li></ul></li>
+        <li><p class="dec">Contrato de cada etapa</p><p class="why">A etapa seguinte não roda se a anterior da qual ela depende falhou.</p><ul><li>Cada etapa devolve sucesso ou falha e um conjunto de caminhos; a próxima só abre no sucesso</li><li>A próxima roda mesmo após falha e o log acumula os erros</li></ul></li>
+        <li><p class="dec">Arquivo gravado e tabela falhou</p><p class="why">Arquivo e tabela não compartilham uma transação só.</p><ul><li>A execução fica falha e essa versão não vira vigente</li><li>O arquivo permanece e o log diz que a tabela não concluiu</li><li>A próxima execução refaz os dois do zero, sem reaproveitar arquivo parcial</li></ul></li>
+        <li><p class="dec">Quais falhas tentam de novo</p><p class="why">Retry existe em ponto de falha e não esconde erro permanente.</p><ul><li>Leitura de arquivo, leitura do banco e escrita</li><li>Também validação e linha inválida</li><li>Nenhuma; qualquer erro sobe na hora</li></ul></li>
+        <li><p class="dec">Teto de tentativas</p><p class="why">Retry sem limite segura a execução.</p><ul><li>Número pequeno e fixo, sem espera</li><li>Número pequeno e fixo, com espera curta</li><li>Número lido da configuração</li></ul></li>
+        <li><p class="dec">Falha que não tenta de novo</p><p class="why">Fonte ausente e schema errado continuam errados na segunda tentativa.</p><ul><li>Fonte ausente, coluna obrigatória ausente e schema incompatível falham na hora</li><li>Esses casos também entram no retry</li></ul></li>
+        <li><p class="dec">Conta que não fecha</p><p class="why">Lidos, descartados e gravados são a prova de que nada sumiu.</p><ul><li>A execução falha se, na etapa, lidos não forem gravados mais descartados</li><li>A conta é impressa e a leitura humana decide</li></ul></li>
+        <li><p class="dec">Campos do log por etapa</p><p class="why">O log pede início, fim, duração, status e contagens.</p><ul><li>Um registro de início e um de fim por etapa, com duração, status, lidos, descartados e gravados</li><li>Um bloco só no fim, com a soma</li></ul></li>
+        <li><p class="dec">Retry no log</p><p class="why">O log ajuda a achar a falha sem encher a execução.</p><ul><li>Cada tentativa registra número, erro e se haverá outra</li><li>Só a falha final entra no log</li></ul></li>
+        <li><p class="dec">O que entra no commit</p><p class="why">O push final leva o estudo, não necessariamente cada saída gerada.</p><ul><li>Código, amostra, README e um exemplo mínimo de log</li><li>Código e amostra; camadas e logs ficam de fora</li><li>Tudo o que o pipeline gravar</li></ul></li>
+        <li><p class="dec">O que se lê no log antes do push</p><p class="why">A entrega pede essa leitura antes do push.</p><ul><li>Início, fim, duração de cada etapa, status, lidos, descartados e gravados de uma execução completa</li><li>Só o status final</li><li>O log inteiro, linha a linha, inclusive cada rejeitado</li></ul></li>
+        </ol>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
