@@ -12,3 +12,9 @@ class PaymentRepository(Protocol):
 
     def get_by_delivery(self, delivery_id: int) -> List[Payment]:
         ...
+
+    def count(self, status: Optional[str] = None) -> int:
+        ...
+
+    def sum_amount(self, status: Optional[str] = None) -> int:
+        ...

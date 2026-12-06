@@ -10,7 +10,7 @@ from .driver import CreateDriverUseCase, GetDriverUseCase
 from .occurrence import CreateOccurrenceUseCase, GetOccurrenceUseCase
 from .payment import CreatePaymentUseCase, GetPaymentUseCase
 from .refund import ApproveRefundUseCase
-from .summary import CachedSummaryUseCase
+from .summary import CachedSummaryUseCase, ResetCachedSummaryUseCase
 
 __all__ = [
     "ApproveRefundUseCase",
@@ -30,4 +30,5 @@ __all__ = [
     "GetDriverUseCase",
     "GetOccurrenceUseCase",
     "GetPaymentUseCase",
+    "ResetCachedSummaryUseCase",
 ]

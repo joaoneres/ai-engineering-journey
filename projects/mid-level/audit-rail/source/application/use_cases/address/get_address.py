@@ -1,5 +1,6 @@
 from typing import Optional
 
+from application.use_cases.audit.record_audit_event import record_audit_event
 from domain.entities.address import Address
 from domain.unit_of_work import UnitOfWork
 
@@ -10,4 +11,12 @@ class GetAddressUseCase:
 
     def execute(self, address_id: int) -> Optional[Address]:
         with self._unit_of_work as unit_of_work:
-            return unit_of_work.addresses.get_by_id(address_id)
+            address = unit_of_work.addresses.get_by_id(address_id)
+            record_audit_event(
+                unit_of_work,
+                "get_address",
+                "address",
+                None,
+                None if address is None else {"id": address.id},
+            )
+            return address

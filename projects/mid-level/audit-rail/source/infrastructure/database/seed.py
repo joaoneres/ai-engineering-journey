@@ -12,6 +12,7 @@ from domain.entities.delivery import Delivery
 from domain.entities.driver import Driver
 from domain.entities.occurrence import Occurrence
 from domain.entities.payment import Payment
+from infrastructure.database.postgres import SessionLocal
 from infrastructure.repositories.address_repository import SqlAlchemyAddressRepository
 from infrastructure.repositories.customer_repository import SqlAlchemyCustomerRepository
 from infrastructure.repositories.delivery_repository import SqlAlchemyDeliveryRepository
@@ -21,32 +22,34 @@ from infrastructure.repositories.payment_repository import SqlAlchemyPaymentRepo
 
 
 def main():
-    addresses = SqlAlchemyAddressRepository()
-    customers = SqlAlchemyCustomerRepository()
-    drivers = SqlAlchemyDriverRepository()
-    deliveries = SqlAlchemyDeliveryRepository()
-    payments = SqlAlchemyPaymentRepository()
-    occurrences = SqlAlchemyOccurrenceRepository()
-
-    saved_addresses = [
-        addresses.save(address) for address in _addresses()
-    ]
-    saved_customers = [
-        customers.save(customer) for customer in _customers()
-    ]
-    saved_drivers = [drivers.save(driver) for driver in _drivers()]
-    saved_deliveries = [
-        deliveries.save(delivery)
-        for delivery in _deliveries(saved_addresses, saved_customers, saved_drivers)
-    ]
-    saved_payments = [
-        payments.save(payment)
-        for payment in _payments(saved_deliveries)
-    ]
-    saved_occurrences = [
-        occurrences.save(occurrence)
-        for occurrence in _occurrences(saved_deliveries, saved_drivers)
-    ]
+    session = SessionLocal()
+    try:
+        addresses = SqlAlchemyAddressRepository(session=session)
+        customers = SqlAlchemyCustomerRepository(session=session)
+        drivers = SqlAlchemyDriverRepository(session=session)
+        deliveries = SqlAlchemyDeliveryRepository(session=session)
+        payments = SqlAlchemyPaymentRepository(session=session)
+        occurrences = SqlAlchemyOccurrenceRepository(session=session)
+        saved_addresses = [addresses.save(address) for address in _addresses()]
+        saved_customers = [customers.save(customer) for customer in _customers()]
+        saved_drivers = [drivers.save(driver) for driver in _drivers()]
+        saved_deliveries = [
+            deliveries.save(delivery)
+            for delivery in _deliveries(saved_addresses, saved_customers, saved_drivers)
+        ]
+        saved_payments = [
+            payments.save(payment) for payment in _payments(saved_deliveries)
+        ]
+        saved_occurrences = [
+            occurrences.save(occurrence)
+            for occurrence in _occurrences(saved_deliveries, saved_drivers)
+        ]
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
     print(
         "Seed aplicado: {addresses} endereços, {customers} clientes, {drivers} motoristas, {deliveries} entregas, {payments} pagamentos, {occurrences} ocorrências.".format(
             addresses=len(saved_addresses),
@@ -90,13 +93,13 @@ def _drivers():
 
 def _deliveries(addresses, customers, drivers):
     plan = [
-        (1, 0, 0, 0, 1050, "paid"),
-        (2, 1, 1, 1, 2590, "paid"),
-        (3, 2, 2, 0, 780, "pending"),
-        (4, 3, 3, 2, 4300, "paid"),
-        (5, 1, 1, 0, 1500, "cancelled"),
-        (6, 4, 4, 1, 3200, "paid"),
-        (7, 5, 2, 2, 6400, "pending"),
+        (1, 0, 0, 0, 1050, "paid", _at(0, 9)),
+        (2, 1, 1, 1, 2590, "paid", _at(0, 11)),
+        (3, 2, 2, 0, 780, "pending", _at(3, 14)),
+        (4, 3, 3, 2, 4300, "paid", _at(3, 16)),
+        (5, 1, 1, 0, 1500, "cancelled", _at(20, 10)),
+        (6, 4, 4, 1, 3200, "cancelled", _at(20, 15)),
+        (7, 5, 2, 2, 6400, "pending", _at(0, 18)),
     ]
     return [
         Delivery(
@@ -106,8 +109,9 @@ def _deliveries(addresses, customers, drivers):
             drivers[driver_index],
             price,
             status,
+            date,
         )
-        for delivery_id, address_index, customer_index, driver_index, price, status in plan
+        for delivery_id, address_index, customer_index, driver_index, price, status, date in plan
     ]
 
 
@@ -119,7 +123,7 @@ def _payments(deliveries):
         (3, 3, "credit_card", 780, "pending", False, None),
         (4, 4, "pix", 4300, "cancelled", False, _at(3, 9, 30)),
         (5, 5, "credit_card", 1500, "refunded", True, _at(3, 16)),
-        (6, 6, "pix", 2000, "paid", False, _at(20, 10)),
+        (6, 6, "pix", 2000, "refunded", True, _at(20, 10)),
         (7, 6, "boleto", 1200, "refunded", True, _at(20, 15)),
         (8, 7, "pix", 2100, "paid", False, _at(0, 9)),
         (9, 7, "boleto", 2100, "pending", False, None),

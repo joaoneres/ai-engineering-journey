@@ -1,3 +1,4 @@
+from application.use_cases.audit.record_audit_event import record_audit_event
 from domain.entities.driver import Driver
 from domain.unit_of_work import UnitOfWork
 
@@ -22,4 +23,11 @@ class CreateDriverUseCase:
             )
             saved = unit_of_work.drivers.save(driver)
             unit_of_work.commit()
+            record_audit_event(
+                unit_of_work,
+                "create_driver",
+                "driver",
+                None,
+                {"id": saved.id, "full_name": saved.full_name},
+            )
             return saved

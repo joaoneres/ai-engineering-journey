@@ -1,3 +1,4 @@
+from application.use_cases.audit.record_audit_event import record_audit_event
 from domain.entities.customer import Customer
 from domain.unit_of_work import UnitOfWork
 
@@ -26,4 +27,11 @@ class CreateCustomerUseCase:
             )
             saved = unit_of_work.customers.save(customer)
             unit_of_work.commit()
+            record_audit_event(
+                unit_of_work,
+                "create_customer",
+                "customer",
+                None,
+                {"id": saved.id, "full_name": saved.full_name},
+            )
             return saved

@@ -1,6 +1,6 @@
 from typing import List, Optional
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from domain.entities.payment import Payment
@@ -49,6 +49,22 @@ class SqlAlchemyPaymentRepository:
                 .options(*_PAYMENT_LOAD)
             ).all()
             return [self._to_payment(row) for row in rows]
+
+    def count(self, status: Optional[str] = None) -> int:
+        with session_scope(self) as session:
+            query = select(func.count()).select_from(PaymentModel)
+            if status:
+                query = query.where(PaymentModel.status == status)
+            total = session.scalar(query)
+            return total or 0
+
+    def sum_amount(self, status: Optional[str] = None) -> int:
+        with session_scope(self) as session:
+            query = select(func.coalesce(func.sum(PaymentModel.amount), 0))
+            if status:
+                query = query.where(PaymentModel.status == status)
+            total = session.scalar(query)
+            return int(total or 0)
 
     @staticmethod
     def _to_payment(row: PaymentModel) -> Payment:

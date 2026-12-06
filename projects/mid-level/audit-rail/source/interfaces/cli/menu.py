@@ -3,6 +3,7 @@ from interfaces.cli import approve_refund
 from interfaces.cli import list_audit_events
 from interfaces.cli import list_cached_summary
 from interfaces.cli import list_deliveries
+from interfaces.cli import reset_cached_summary
 from interfaces.cli.style import error
 from interfaces.cli.style import section
 from interfaces.cli.style import select
@@ -15,6 +16,7 @@ _ACTIONS = [
     ("List deliveries", list_deliveries.run),
     ("Approve refund", approve_refund.run),
     ("Cached summary", list_cached_summary.run),
+    ("Reset summary cache", reset_cached_summary.run),
     ("Audit events", list_audit_events.run),
     (_EXIT, None),
 ]
@@ -42,4 +44,4 @@ def run(unit_of_work=None):
         except KeyboardInterrupt:
             warning("Operation cancelled.")
         except Exception as caught:
-            error("Error: {0}".format(caught))
+            error(str(caught))

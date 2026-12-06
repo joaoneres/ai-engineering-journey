@@ -66,7 +66,7 @@ def _delivery_table(deliveries):
             ),
             delivery.customer.full_name,
             delivery.driver.full_name,
-            "—",
+            delivery.date.strftime("%Y-%m-%d"),
             "{currency} {amount:.2f}".format(
                 currency=delivery.currency,
                 amount=delivery.price / 100.0,

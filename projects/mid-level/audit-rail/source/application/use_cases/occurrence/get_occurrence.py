@@ -1,5 +1,6 @@
 from typing import Optional
 
+from application.use_cases.audit.record_audit_event import record_audit_event
 from domain.entities.occurrence import Occurrence
 from domain.unit_of_work import UnitOfWork
 
@@ -10,4 +11,12 @@ class GetOccurrenceUseCase:
 
     def execute(self, occurrence_id: int) -> Optional[Occurrence]:
         with self._unit_of_work as unit_of_work:
-            return unit_of_work.occurrences.get_by_id(occurrence_id)
+            occurrence = unit_of_work.occurrences.get_by_id(occurrence_id)
+            record_audit_event(
+                unit_of_work,
+                "get_occurrence",
+                "occurrence",
+                None,
+                None if occurrence is None else {"id": occurrence.id},
+            )
+            return occurrence

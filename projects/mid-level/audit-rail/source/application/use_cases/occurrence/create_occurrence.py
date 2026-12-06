@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from application.use_cases.audit.record_audit_event import record_audit_event
 from domain.entities.occurrence import Occurrence
 from domain.unit_of_work import UnitOfWork
 
@@ -34,4 +35,16 @@ class CreateOccurrenceUseCase:
             )
             saved = unit_of_work.occurrences.save(occurrence)
             unit_of_work.commit()
+            record_audit_event(
+                unit_of_work,
+                "create_occurrence",
+                "occurrence",
+                None,
+                {
+                    "id": saved.id,
+                    "delivery_id": saved.delivery.id,
+                    "type": saved.type,
+                    "status": saved.status,
+                },
+            )
             return saved

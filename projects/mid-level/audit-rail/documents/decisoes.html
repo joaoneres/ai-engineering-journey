@@ -172,16 +172,28 @@
           <td>Street and complement varchar(255). Neighborhood, city, and state varchar(100). Zip varchar(20). Country and currency varchar(3). Full name and email varchar(255). Phone varchar(30). Document varchar(50). Occurrence type and status, delivery payment_status, and payment method and status are varchar(50)</td>
         </tr>
         <tr>
+          <td>Delivery date</td>
+          <td>A delivery has its own date. The list period filter and the CLI date column use that field. Payment paid_at is not the delivery date</td>
+        </tr>
+        <tr>
           <td>Payments</td>
           <td>One payments table. A delivery has many payments (Pix, boleto, credit card), and each payment belongs only to that delivery. The delivery stores payment_status. Subpayments were removed</td>
         </tr>
         <tr>
           <td>Refunds</td>
-          <td>The refund flow stays inside the existing payments structure. There is no separate refunds table and no refund entity. One delivery has many payments (Pix, boleto, credit card). Occurrences relate to deliveries. When a refund is completed, the payment status becomes refunded and the delivery status becomes cancelled. The CLI menu keeps the approve-refund action. Recorded only; not implemented yet</td>
+          <td>The refund flow stays inside the existing payments structure. There is no separate refunds table, no refund entity, and no partial refund. One delivery has many payments (Pix, boleto, credit card). Occurrences relate to deliveries. Approving a refund marks every payment of that delivery as refunded and sets the delivery status to cancelled. The CLI menu keeps the approve-refund action</td>
+        </tr>
+        <tr>
+          <td>Audit events</td>
+          <td>Every use case writes one MongoDB document to <code>audit_events</code>. The fields are type, user, entity, old, and new. There is no authentication, so user is the fixed value <code>system</code>. Old is the relevant state before a change and is empty on reads. New is the relevant state after the action. Events stay in the collection. Listing them also records that the list was consulted</td>
+        </tr>
+        <tr>
+          <td>Cached summary</td>
+          <td>Redis key <code>audit_rail_summary</code> expires after 30 minutes. The JSON value holds the delivery count, the payment count, the sum of paid amounts in cents, the refund count, and payment counts for paid, pending, and refunded. The key is removed when it expires or when the reset-summary-cache use case deletes it. The CLI shows the summary and the reset action</td>
         </tr>
         <tr>
           <td>Payment sum</td>
-          <td>Planned constraint, documented and not implemented. A database trigger on payments will fire after insert, update, or delete, recompute the sum of payment amounts for the affected delivery, and reject the change if that sum does not equal the delivery price</td>
+          <td>The earlier decision to avoid PL/pgSQL is revised for this integrity rule only. A deferred constraint trigger on payments rejects INSERT, UPDATE, and DELETE at commit when the sum of payment amounts for a delivery would not equal that delivery price, including writes that bypass the application. Several payments for one delivery can be saved in the same transaction. Create payment and approve refund apply the same check in the application and reject the operation with a clear error when the sum does not match</td>
         </tr>
       </tbody>
     </table>

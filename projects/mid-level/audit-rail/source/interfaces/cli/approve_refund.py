@@ -13,8 +13,7 @@ def run(unit_of_work):
         return
     payment = ApproveRefundUseCase(unit_of_work).execute(payment_id)
     success(
-        "Refund approved. Payment {id} is refunded and delivery {delivery} is cancelled.".format(
-            id=payment.id,
+        "Refund approved. Every payment of delivery {delivery} is refunded and the delivery is cancelled.".format(
             delivery=payment.delivery.id,
         )
     )

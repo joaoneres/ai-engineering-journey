@@ -1,5 +1,6 @@
 from typing import List, Optional, Tuple
 
+from application.use_cases.audit.record_audit_event import record_audit_event
 from domain.entities.delivery import Delivery
 from domain.unit_of_work import UnitOfWork
 
@@ -19,7 +20,7 @@ class ListDeliveriesUseCase:
         refund: Optional[bool] = None,
     ) -> Tuple[List[Delivery], int]:
         with self._unit_of_work as unit_of_work:
-            return unit_of_work.deliveries.find_paginated(
+            deliveries, total = unit_of_work.deliveries.find_paginated(
                 page,
                 size,
                 status=status or None,
@@ -28,3 +29,20 @@ class ListDeliveriesUseCase:
                 driver_id=driver_id,
                 refunded=refund,
             )
+            record_audit_event(
+                unit_of_work,
+                "list_deliveries",
+                "delivery",
+                None,
+                {
+                    "page": page,
+                    "size": size,
+                    "status": status,
+                    "period": period,
+                    "customer_id": customer_id,
+                    "driver_id": driver_id,
+                    "refund": refund,
+                    "total": total,
+                },
+            )
+            return deliveries, total

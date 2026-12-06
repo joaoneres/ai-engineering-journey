@@ -1,3 +1,6 @@
+from datetime import datetime
+
+from application.use_cases.audit.record_audit_event import record_audit_event
 from domain.entities.delivery import Delivery
 from domain.unit_of_work import UnitOfWork
 
@@ -14,6 +17,7 @@ class CreateDeliveryUseCase:
         driver_id: int,
         price: int,
         payment_status: str,
+        date: datetime,
         currency: str = "BRL",
     ) -> Delivery:
         with self._unit_of_work as unit_of_work:
@@ -29,8 +33,22 @@ class CreateDeliveryUseCase:
                 driver=driver,
                 price=price,
                 payment_status=payment_status,
+                date=date,
                 currency=currency,
             )
             saved = unit_of_work.deliveries.save(delivery)
             unit_of_work.commit()
+            record_audit_event(
+                unit_of_work,
+                "create_delivery",
+                "delivery",
+                None,
+                {
+                    "id": saved.id,
+                    "payment_status": saved.payment_status,
+                    "price": saved.price,
+                    "date": saved.date,
+                    "currency": saved.currency,
+                },
+            )
             return saved

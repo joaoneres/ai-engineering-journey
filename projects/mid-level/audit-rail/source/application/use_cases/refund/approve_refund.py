@@ -1,3 +1,5 @@
+from application.use_cases.audit.record_audit_event import record_audit_event
+from application.use_cases.payment.require_payment_sum import require_payment_sum
 from domain.entities.payment import Payment
 from domain.unit_of_work import UnitOfWork
 
@@ -13,10 +15,38 @@ class ApproveRefundUseCase:
             payment = unit_of_work.payments.get_by_id(payment_id)
             if payment is None:
                 raise ValueError("Payment was not found.")
-            payment.status = "refunded"
-            payment.refunded = True
-            payment.delivery.payment_status = "cancelled"
-            unit_of_work.payments.save(payment)
-            unit_of_work.deliveries.save(payment.delivery)
+            delivery = payment.delivery
+            payments = unit_of_work.payments.get_by_delivery(delivery.id)
+            if not payments:
+                payments = [payment]
+            require_payment_sum(delivery, payments)
+            previous = {
+                "delivery_id": delivery.id,
+                "delivery_status": delivery.payment_status,
+                "payments": [
+                    {"id": item.id, "status": item.status, "refunded": item.refunded}
+                    for item in payments
+                ],
+            }
+            delivery.payment_status = "cancelled"
+            for item in payments:
+                item.status = "refunded"
+                item.refunded = True
+                unit_of_work.payments.save(item)
+            unit_of_work.deliveries.save(delivery)
             unit_of_work.commit()
+            record_audit_event(
+                unit_of_work,
+                "approve_refund",
+                "delivery",
+                previous,
+                {
+                    "delivery_id": delivery.id,
+                    "delivery_status": delivery.payment_status,
+                    "payments": [
+                        {"id": item.id, "status": item.status, "refunded": item.refunded}
+                        for item in payments
+                    ],
+                },
+            )
             return payment

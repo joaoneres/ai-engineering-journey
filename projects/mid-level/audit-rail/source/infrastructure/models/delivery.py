@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import List
 
-from sqlalchemy import BigInteger, ForeignKey, Identity, Integer, String
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Identity, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base
@@ -17,6 +18,7 @@ class Delivery(Base):
     driver_id: Mapped[int] = mapped_column(ForeignKey("drivers.id"), nullable=False)
     price: Mapped[int] = mapped_column(Integer, nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="BRL")
+    date: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     payment_status: Mapped[str] = mapped_column(String(50), nullable=False)
 
     address: Mapped[Address] = relationship(back_populates="deliveries")

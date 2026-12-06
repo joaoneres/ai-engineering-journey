@@ -39,11 +39,25 @@ def success(message):
 
 
 def error(message):
-    console.print(message, style=ERROR)
+    _notice(message, "Error", ERROR)
 
 
 def warning(message):
-    console.print(message, style=WARNING)
+    _notice(message, "Warning", WARNING)
+
+
+def _notice(message, title, color):
+    console.print()
+    console.print(
+        Panel(
+            message,
+            title=title,
+            title_align="left",
+            border_style=color,
+            padding=(0, 2),
+        )
+    )
+    console.print()
 
 
 def select(message, choices):

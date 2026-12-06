@@ -52,6 +52,11 @@ class SqlAlchemyDeliveryRepository:
             ).all()
             return [self._to_delivery(row) for row in rows]
 
+    def count(self) -> int:
+        with session_scope(self) as session:
+            total = session.scalar(select(func.count()).select_from(DeliveryModel))
+            return total or 0
+
     def find_paginated(
         self,
         page: int,
@@ -96,17 +101,10 @@ class SqlAlchemyDeliveryRepository:
         start, end = (None, None)
         if period:
             start, end = period
-        paid_in_period = []
         if start is not None:
-            paid_in_period.append(PaymentModel.paid_at >= start)
+            conditions.append(DeliveryModel.date >= start)
         if end is not None:
-            paid_in_period.append(PaymentModel.paid_at <= end)
-        if paid_in_period:
-            conditions.append(
-                exists().where(
-                    PaymentModel.delivery_id == DeliveryModel.id, *paid_in_period
-                )
-            )
+            conditions.append(DeliveryModel.date <= end)
         return conditions
 
     @staticmethod
@@ -118,6 +116,7 @@ class SqlAlchemyDeliveryRepository:
             driver=SqlAlchemyDriverRepository._to_driver(row.driver),
             price=row.price,
             payment_status=row.payment_status,
+            date=row.date,
             currency=row.currency,
         )
 
@@ -128,6 +127,7 @@ class SqlAlchemyDeliveryRepository:
         row.driver_id = delivery.driver.id
         row.price = delivery.price
         row.payment_status = delivery.payment_status
+        row.date = delivery.date
         row.currency = delivery.currency
 
     @staticmethod

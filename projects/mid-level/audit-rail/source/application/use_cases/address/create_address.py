@@ -1,3 +1,4 @@
+from application.use_cases.audit.record_audit_event import record_audit_event
 from domain.entities.address import Address
 from domain.unit_of_work import UnitOfWork
 
@@ -32,4 +33,11 @@ class CreateAddressUseCase:
             )
             saved = unit_of_work.addresses.save(address)
             unit_of_work.commit()
+            record_audit_event(
+                unit_of_work,
+                "create_address",
+                "address",
+                None,
+                {"id": saved.id, "zip": saved.zip, "country": saved.country},
+            )
             return saved
