@@ -52,6 +52,13 @@ class SqlAlchemyDeliveryRepository:
             ).all()
             return [self._to_delivery(row) for row in rows]
 
+    def list_all(self) -> List[Delivery]:
+        with session_scope(self) as session:
+            rows = session.scalars(
+                select(DeliveryModel).order_by(DeliveryModel.id).options(*_DELIVERY_LOAD)
+            ).all()
+            return [self._to_delivery(row) for row in rows]
+
     def count(self) -> int:
         with session_scope(self) as session:
             total = session.scalar(select(func.count()).select_from(DeliveryModel))

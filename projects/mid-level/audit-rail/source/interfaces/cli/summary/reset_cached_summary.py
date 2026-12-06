@@ -5,9 +5,9 @@ from interfaces.cli.style import warning
 
 
 def run(unit_of_work):
-    section("Limpar cache do resumo")
+    section("Clear summary cache")
     removed = ResetCachedSummaryUseCase(unit_of_work).execute()
     if removed:
-        success("Cache do resumo apagado.")
+        success("Summary cache cleared.")
         return
-    warning("O cache do resumo já estava vazio.")
+    warning("The summary cache was already empty.")

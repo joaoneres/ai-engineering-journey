@@ -52,6 +52,15 @@ class SqlAlchemyOccurrenceRepository:
             ).all()
             return [self._to_occurrence(row) for row in rows]
 
+    def list_all(self) -> List[Occurrence]:
+        with session_scope(self) as session:
+            rows = session.scalars(
+                select(OccurrenceModel)
+                .order_by(OccurrenceModel.id)
+                .options(*_OCCURRENCE_LOAD)
+            ).all()
+            return [self._to_occurrence(row) for row in rows]
+
     @staticmethod
     def _to_occurrence(row: OccurrenceModel) -> Occurrence:
         return Occurrence(

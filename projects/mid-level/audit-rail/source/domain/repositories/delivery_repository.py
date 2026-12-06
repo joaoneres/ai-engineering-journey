@@ -16,6 +16,9 @@ class DeliveryRepository(Protocol):
     def count(self) -> int:
         ...
 
+    def list_all(self) -> List[Delivery]:
+        ...
+
     def find_paginated(
         self,
         page: int,

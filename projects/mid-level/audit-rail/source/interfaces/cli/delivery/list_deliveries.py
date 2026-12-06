@@ -20,13 +20,13 @@ _STATUS_STYLE = {
 
 
 def run(unit_of_work):
-    section("Listar entregas")
-    page = _integer("Página", "1")
-    size = _integer("Tamanho da página", "10")
+    section("List deliveries")
+    page = _integer("Page", "1")
+    size = _integer("Page size", "10")
     status = _status_filter()
     period = _period()
-    customer_id = _optional_integer("Id do cliente (vazio para todos)")
-    driver_id = _optional_integer("Id do motorista (vazio para todos)")
+    customer_id = _optional_integer("Customer id (empty for all)")
+    driver_id = _optional_integer("Driver id (empty for all)")
     refund = _refund_filter()
     deliveries, total = ListDeliveriesUseCase(unit_of_work).execute(
         page,
@@ -38,20 +38,20 @@ def run(unit_of_work):
         refund=refund,
     )
     if not deliveries:
-        warning("Nenhuma entrega encontrada. Total: {0}.".format(total))
+        warning("No deliveries found. Total: {0}.".format(total))
         return
     console.print(_delivery_table(deliveries))
     console.print("Total: {0}.".format(total), style=TITLE)
 
 
 def _delivery_table(deliveries):
-    grid = table("Entregas")
+    grid = table("Deliveries")
     grid.add_column("id", justify="right", style=TITLE)
     grid.add_column("status")
-    grid.add_column("cliente")
-    grid.add_column("motorista")
-    grid.add_column("data")
-    grid.add_column("valor", justify="right")
+    grid.add_column("customer")
+    grid.add_column("driver")
+    grid.add_column("date")
+    grid.add_column("amount", justify="right")
     for delivery in deliveries:
         status = delivery.payment_status
         grid.add_row(
@@ -86,21 +86,21 @@ def _optional_integer(message):
 
 def _period():
     choice = select(
-        "Período",
-        ["Hoje", "Esta semana", "Este mês", "Personalizado", "Pular"],
+        "Period",
+        ["Today", "This week", "This month", "Custom", "Skip"],
     )
-    if choice == "Pular":
+    if choice == "Skip":
         return None
-    if choice == "Personalizado":
-        start = _date("Data inicial (YYYY-MM-DD)")
-        end = _date("Data final (YYYY-MM-DD)")
+    if choice == "Custom":
+        start = _date("Start date (YYYY-MM-DD)")
+        end = _date("End date (YYYY-MM-DD)")
         if start is None and end is None:
             return None
         return (start, _end_of_day(end) if end else None)
     today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-    if choice == "Hoje":
+    if choice == "Today":
         start = today
-    elif choice == "Esta semana":
+    elif choice == "This week":
         start = today - timedelta(days=7)
     else:
         start = today - timedelta(days=30)
@@ -124,18 +124,18 @@ def _date(message):
 def _status_filter():
     choice = select(
         "Status",
-        ["Todos"] + [status.value for status in DeliveryPaymentStatus],
+        ["All"] + [status.value for status in DeliveryPaymentStatus],
     )
-    if choice == "Todos":
+    if choice == "All":
         return None
     return choice
 
 
 def _refund_filter():
-    choice = select("Reembolso", ["Todos", "Só reembolsados", "Só não reembolsados"])
-    if choice == "Só reembolsados":
+    choice = select("Refund", ["All", "Refunded only", "Not refunded only"])
+    if choice == "Refunded only":
         return True
-    if choice == "Só não reembolsados":
+    if choice == "Not refunded only":
         return False
     return None
 

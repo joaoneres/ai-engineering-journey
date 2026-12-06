@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from application.use_cases.audit.record_audit_event import record_audit_event
+from application.use_cases.guards import require_datetime
 from application.use_cases.guards import require_id
 from domain.entities.delivery import Delivery
 from domain.exceptions.not_found import NotFound
@@ -27,6 +28,7 @@ class CreateDeliveryUseCase:
         require_id(customer_id, "Customer id")
         require_id(driver_id, "Driver id")
         require_id(price, "Price")
+        date = require_datetime(date, "Date")
         currency = parse_enum(Currency, currency or Currency.BRL).value
         with self._unit_of_work as unit_of_work:
             address = unit_of_work.addresses.get_by_id(address_id)

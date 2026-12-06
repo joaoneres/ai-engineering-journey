@@ -6,21 +6,21 @@ from interfaces.cli.style import warning
 
 
 def run(unit_of_work):
-    section("Eventos de auditoria")
+    section("Audit events")
     events = AuditEventsUseCase(unit_of_work).execute()
     if not events:
-        warning("Nenhum evento de auditoria.")
+        warning("No audit events.")
         return
     console.print(_events_table(events))
 
 
 def _events_table(events):
-    grid = table("Eventos de auditoria")
-    grid.add_column("tipo")
-    grid.add_column("usuário")
-    grid.add_column("entidade")
-    grid.add_column("anterior")
-    grid.add_column("novo")
+    grid = table("Audit events")
+    grid.add_column("type")
+    grid.add_column("user")
+    grid.add_column("entity")
+    grid.add_column("previous")
+    grid.add_column("new")
     for event in events:
         grid.add_row(
             str(event.get("type", "")),

@@ -1,6 +1,6 @@
-from typing import Optional
+from typing import List, Optional
 
-
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from domain.entities.customer import Customer
@@ -20,6 +20,13 @@ class SqlAlchemyCustomerRepository:
             if row is None:
                 return None
             return self._to_customer(row)
+
+    def list_all(self) -> List[Customer]:
+        with session_scope(self) as session:
+            rows = session.scalars(
+                select(CustomerModel).order_by(CustomerModel.id)
+            ).all()
+            return [self._to_customer(row) for row in rows]
 
     def save(self, customer: Customer) -> Customer:
         with session_scope(self, commit=True) as session:

@@ -212,16 +212,16 @@
         </tr>
         <tr>
           <td>Payment sum</td>
-          <td>The earlier decision to avoid PL/pgSQL is revised for this integrity rule only. A deferred constraint trigger on payments rejects INSERT, UPDATE, and DELETE at commit when the sum of payment amounts for a delivery would not equal that delivery price, including writes that bypass the application. Several payments for one delivery can be saved in the same transaction. Create payment and approve refund apply the same check in the application and reject the operation with a clear error when the sum does not match</td>
+          <td>The earlier decision to avoid PL/pgSQL is revised for this integrity rule only. A cancelled payment does not count toward the price. While a delivery is pending, several payments can be added one at a time and the counted sum must not exceed the price. The delivery becomes paid only when that sum equals the price and every counted payment is paid. A paid or cancelled delivery must stay exactly covered. A deferred constraint trigger enforces the same limit at commit, including writes that bypass the application. A payment always uses the delivery currency. A pending payment can be marked paid later. Approving a refund is allowed only when the counted sum already equals the price; it then marks every counted payment refunded and cancels the delivery. A cancelled payment stays cancelled</td>
         </tr>
         <tr>
           <td>Creation rules</td>
-          <td>Creating an address, customer, driver, delivery, payment, or occurrence does not ask for that record's id. Postgres assigns it. A new delivery starts as pending. Its status becomes paid only when every payment of that delivery is paid, and cancelled only when a refund is approved. A payment can be created only as pending or paid, only for a delivery that is not cancelled. A paid payment requires the date it was paid. A pending payment cannot have that date. Only a paid payment can start a refund, and a payment or delivery that is already refunded or cancelled cannot be refunded again. A new occurrence starts as open and cannot be opened for a cancelled delivery. A missing record raises NotFound from the use case. Address creation rejects a repeated zip, country, and number</td>
+          <td>Creating an address, customer, driver, delivery, payment, or occurrence does not ask for that record's id. Postgres assigns it. The CLI chooses an existing address, customer, driver, delivery, payment, or occurrence from a list. A new delivery starts as pending. Its status becomes paid only when the counted payments cover the price and every one of them is paid, and cancelled only when a refund is approved. A payment can be created only as pending or paid, only for a delivery that is still pending, and only in that delivery's currency. A paid payment requires the date it was paid. A pending payment cannot have that date. Only a paid payment can start a refund, and only after the counted sum equals the price. A payment or delivery that is already refunded or cancelled cannot be refunded again. A new occurrence starts as open and cannot be opened for a cancelled delivery. An open occurrence can become resolved, closed, or cancelled. A resolved occurrence can become closed. Closed and cancelled occurrences stay as they are. An occurrence that already exists can remain after the delivery is cancelled. A missing record raises NotFound from the use case. A lookup id must be a positive integer in the use case. Address creation rejects a repeated zip, country, and number</td>
         </tr>
       </tbody>
     </table>
 
-    <h2>Ciclo de vida de exceções</h2>
+    <h2>Exception lifecycle</h2>
     <p><code>ApproveRefundUseCase</code> and <code>CreatePaymentUseCase</code> raise subclasses of <code>DomainError</code>. The use cases do not catch them.</p>
     <div class="ex-scroll">
       <svg class="ex" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" role="img" aria-labelledby="ex-title ex-desc">
@@ -260,7 +260,7 @@
 
         <polygon class="ex-yellow" points="960,148 1064,206 960,264 856,206"/>
         <text class="ex-title" x="960" y="202" text-anchor="middle">BusinessRuleError</text>
-        <text class="ex-sub" x="960" y="220" text-anchor="middle">require_payment_sum</text>
+        <text class="ex-sub" x="960" y="220" text-anchor="middle">require_exact_sum</text>
 
         <path class="ex-edge" d="M 400 276 L 400 400"/>
         <text class="ex-label" x="412" y="348">invalid</text>

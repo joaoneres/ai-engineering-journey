@@ -10,15 +10,15 @@ from interfaces.cli.tables import address_table
 
 
 def run(unit_of_work):
-    section("Criar endereço")
-    street = required_text("Rua")
-    number = whole_number("Número")
-    complement = text("Complemento")
-    neighborhood = required_text("Bairro")
-    city = required_text("Cidade")
-    state = required_text("Estado")
-    zip_code = required_text("CEP")
-    country = select("País", [item.value for item in Country])
+    section("Create address")
+    street = required_text("Street")
+    number = whole_number("Number")
+    complement = text("Complement")
+    neighborhood = required_text("Neighborhood")
+    city = required_text("City")
+    state = required_text("State")
+    zip_code = required_text("Zip")
+    country = select("Country", [item.value for item in Country])
     address = CreateAddressUseCase(unit_of_work).execute(
         street,
         number,
@@ -29,4 +29,4 @@ def run(unit_of_work):
         zip_code,
         country,
     )
-    console.print(address_table(address, "Endereço criado"))
+    console.print(address_table(address, "Address created"))

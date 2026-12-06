@@ -1,4 +1,6 @@
 from application.use_cases.audit.record_audit_event import record_audit_event
+from application.use_cases.guards import require_text
+from application.use_cases.guards import require_whole_number
 from domain.entities.address import Address
 from domain.enums.country import Country
 from domain.enums.parse_enum import parse_enum
@@ -11,7 +13,9 @@ class FindAddressByZipCountryNumberUseCase:
         self._unit_of_work = unit_of_work
 
     def execute(self, zip_code: str, country: str, number: int) -> Address:
+        zip_code = require_text(zip_code, "Zip", 20)
         country = parse_enum(Country, country).value
+        require_whole_number(number, "Number")
         with self._unit_of_work as unit_of_work:
             address = unit_of_work.addresses.find_by_zip_country_number(
                 zip_code, country, number

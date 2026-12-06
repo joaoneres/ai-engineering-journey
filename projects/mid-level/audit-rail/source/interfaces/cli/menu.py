@@ -4,24 +4,26 @@ from domain.exceptions.business_rule_error import BusinessRuleError
 from domain.exceptions.not_found import NotFound
 from domain.exceptions.validation_error import ValidationError
 from infrastructure.unit_of_work.unit_of_work import SqlAlchemyUnitOfWork
-from interfaces.cli import approve_refund
-from interfaces.cli import create_address
-from interfaces.cli import create_customer
-from interfaces.cli import create_delivery
-from interfaces.cli import create_driver
-from interfaces.cli import create_occurrence
-from interfaces.cli import create_payment
-from interfaces.cli import find_address
-from interfaces.cli import get_address
-from interfaces.cli import get_customer
-from interfaces.cli import get_delivery
-from interfaces.cli import get_driver
-from interfaces.cli import get_occurrence
-from interfaces.cli import get_payment
-from interfaces.cli import list_audit_events
-from interfaces.cli import list_cached_summary
-from interfaces.cli import list_deliveries
-from interfaces.cli import reset_cached_summary
+from interfaces.cli.address import create_address
+from interfaces.cli.address import find_address
+from interfaces.cli.address import get_address
+from interfaces.cli.audit import list_audit_events
+from interfaces.cli.customer import create_customer
+from interfaces.cli.customer import get_customer
+from interfaces.cli.delivery import create_delivery
+from interfaces.cli.delivery import get_delivery
+from interfaces.cli.delivery import list_deliveries
+from interfaces.cli.driver import create_driver
+from interfaces.cli.driver import get_driver
+from interfaces.cli.occurrence import create_occurrence
+from interfaces.cli.occurrence import get_occurrence
+from interfaces.cli.occurrence import update_occurrence_status
+from interfaces.cli.payment import create_payment
+from interfaces.cli.payment import get_payment
+from interfaces.cli.payment import mark_payment_paid
+from interfaces.cli.refund import approve_refund
+from interfaces.cli.summary import list_cached_summary
+from interfaces.cli.summary import reset_cached_summary
 from interfaces.cli.style import error
 from interfaces.cli.style import section
 from interfaces.cli.style import select
@@ -29,35 +31,37 @@ from interfaces.cli.style import separator
 from interfaces.cli.style import success
 from interfaces.cli.style import warning
 
-_EXIT = "Sair"
+_EXIT = "Exit"
 _MENU = [
-    Separator("Entrega"),
-    ("Criar entrega", create_delivery.run),
-    ("Consultar entrega", get_delivery.run),
-    ("Listar entregas", list_deliveries.run),
-    Separator("Pagamento"),
-    ("Criar pagamento", create_payment.run),
-    ("Consultar pagamento", get_payment.run),
-    Separator("Reembolso"),
-    ("Aprovar reembolso", approve_refund.run),
-    Separator("Ocorrência"),
-    ("Criar ocorrência", create_occurrence.run),
-    ("Consultar ocorrência", get_occurrence.run),
-    Separator("Cliente"),
-    ("Criar cliente", create_customer.run),
-    ("Consultar cliente", get_customer.run),
-    Separator("Motorista"),
-    ("Criar motorista", create_driver.run),
-    ("Consultar motorista", get_driver.run),
-    Separator("Endereço"),
-    ("Criar endereço", create_address.run),
-    ("Consultar endereço", get_address.run),
-    ("Buscar endereço", find_address.run),
-    Separator("Resumo"),
-    ("Resumo em cache", list_cached_summary.run),
-    ("Limpar cache do resumo", reset_cached_summary.run),
-    Separator("Auditoria"),
-    ("Eventos de auditoria", list_audit_events.run),
+    Separator("Delivery"),
+    ("Create delivery", create_delivery.run),
+    ("Get delivery", get_delivery.run),
+    ("List deliveries", list_deliveries.run),
+    Separator("Payment"),
+    ("Create payment", create_payment.run),
+    ("Get payment", get_payment.run),
+    ("Mark payment as paid", mark_payment_paid.run),
+    Separator("Refund"),
+    ("Approve refund", approve_refund.run),
+    Separator("Occurrence"),
+    ("Create occurrence", create_occurrence.run),
+    ("Get occurrence", get_occurrence.run),
+    ("Update occurrence status", update_occurrence_status.run),
+    Separator("Customer"),
+    ("Create customer", create_customer.run),
+    ("Get customer", get_customer.run),
+    Separator("Driver"),
+    ("Create driver", create_driver.run),
+    ("Get driver", get_driver.run),
+    Separator("Address"),
+    ("Create address", create_address.run),
+    ("Get address", get_address.run),
+    ("Find address", find_address.run),
+    Separator("Summary"),
+    ("Cached summary", list_cached_summary.run),
+    ("Clear summary cache", reset_cached_summary.run),
+    Separator("Audit"),
+    ("Audit events", list_audit_events.run),
     Separator(),
     (_EXIT, None),
 ]
@@ -77,19 +81,19 @@ def run(unit_of_work=None):
         separator()
         section("Audit Rail")
         try:
-            choice = select("O que você quer fazer?", labels)
+            choice = select("What do you want to do?", labels)
         except KeyboardInterrupt:
-            success("Até logo.")
+            success("Goodbye.")
             return
         if choice is None or choice == _EXIT:
-            success("Até logo.")
+            success("Goodbye.")
             return
         action = handlers[choice]
         separator()
         try:
             action(unit_of_work)
         except KeyboardInterrupt:
-            warning("Operação cancelada.")
+            warning("Operation cancelled.")
         except NotFound as caught:
             warning(str(caught))
         except (ValidationError, BusinessRuleError) as caught:

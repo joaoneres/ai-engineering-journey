@@ -50,6 +50,13 @@ class SqlAlchemyPaymentRepository:
             ).all()
             return [self._to_payment(row) for row in rows]
 
+    def list_all(self) -> List[Payment]:
+        with session_scope(self) as session:
+            rows = session.scalars(
+                select(PaymentModel).order_by(PaymentModel.id).options(*_PAYMENT_LOAD)
+            ).all()
+            return [self._to_payment(row) for row in rows]
+
     def count(self, status: Optional[str] = None) -> int:
         with session_scope(self) as session:
             query = select(func.count()).select_from(PaymentModel)

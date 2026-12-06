@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from application.use_cases.audit.record_audit_event import record_audit_event
+from application.use_cases.guards import require_datetime
 from application.use_cases.guards import require_id
 from application.use_cases.guards import require_text
 from domain.entities.occurrence import Occurrence
@@ -28,6 +29,7 @@ class CreateOccurrenceUseCase:
         require_id(delivery_id, "Delivery id")
         require_id(driver_id, "Driver id")
         description = require_text(description, "Description")
+        date = require_datetime(date, "Date")
         occurrence_type = parse_enum(OccurrenceType, occurrence_type)
         with self._unit_of_work as unit_of_work:
             delivery = unit_of_work.deliveries.get_by_id(delivery_id)

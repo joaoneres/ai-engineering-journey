@@ -1,5 +1,6 @@
 from application.use_cases.audit.record_audit_event import record_audit_event
 from application.use_cases.guards import require_text
+from application.use_cases.guards import require_whole_number
 from domain.entities.address import Address
 from domain.enums.country import Country
 from domain.enums.parse_enum import parse_enum
@@ -24,9 +25,10 @@ class CreateAddressUseCase:
         country: str,
     ) -> Address:
         street = require_text(street, "Street", 255)
-        if isinstance(number, bool) or not isinstance(number, int) or number < 0:
-            raise ValidationError("Number must be a whole number.")
-        complement = complement.strip() if isinstance(complement, str) else ""
+        require_whole_number(number, "Number")
+        complement = "" if not isinstance(complement, str) else complement.strip()
+        if len(complement) > 255:
+            raise ValidationError("Complement must be at most 255 characters.")
         neighborhood = require_text(neighborhood, "Neighborhood", 100)
         city = require_text(city, "City", 100)
         state = require_text(state, "State", 100)

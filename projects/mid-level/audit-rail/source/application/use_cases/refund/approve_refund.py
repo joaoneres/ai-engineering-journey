@@ -1,9 +1,9 @@
 from application.use_cases.audit.record_audit_event import record_audit_event
-from application.use_cases.payment.require_payment_sum import require_payment_sum
+from application.use_cases.guards import require_id
+from application.use_cases.payment.require_payment_sum import require_exact_sum
 from domain.entities.payment import Payment
 from domain.exceptions.business_rule_error import BusinessRuleError
 from domain.exceptions.not_found import NotFound
-from domain.exceptions.validation_error import ValidationError
 from domain.enums.delivery_payment_status import DeliveryPaymentStatus
 from domain.enums.payment_status import PaymentStatus
 from domain.unit_of_work import UnitOfWork
@@ -14,8 +14,7 @@ class ApproveRefundUseCase:
         self._unit_of_work = unit_of_work
 
     def execute(self, payment_id: int) -> Payment:
-        if isinstance(payment_id, bool) or not isinstance(payment_id, int) or payment_id < 1:
-            raise ValidationError("Payment id must be a positive integer.")
+        require_id(payment_id, "Payment id")
         with self._unit_of_work as unit_of_work:
             payment = unit_of_work.payments.get_by_id(payment_id)
             if payment is None:
@@ -30,7 +29,7 @@ class ApproveRefundUseCase:
             payments = unit_of_work.payments.get_by_delivery(delivery.id)
             if not payments:
                 payments = [payment]
-            require_payment_sum(delivery, payments)
+            require_exact_sum(delivery, payments)
             previous = {
                 "delivery_id": delivery.id,
                 "delivery_status": delivery.payment_status,
@@ -40,11 +39,16 @@ class ApproveRefundUseCase:
                 ],
             }
             delivery.payment_status = DeliveryPaymentStatus.CANCELLED
+            unit_of_work.deliveries.save(delivery)
+            updated = payment
             for item in payments:
+                if item.status is PaymentStatus.CANCELLED:
+                    continue
                 item.status = PaymentStatus.REFUNDED
                 item.refunded = True
-                unit_of_work.payments.save(item)
-            unit_of_work.deliveries.save(delivery)
+                saved = unit_of_work.payments.save(item)
+                if saved.id == payment.id:
+                    updated = saved
             unit_of_work.commit()
             record_audit_event(
                 unit_of_work,
@@ -60,4 +64,4 @@ class ApproveRefundUseCase:
                     ],
                 },
             )
-            return payment
+            return updated

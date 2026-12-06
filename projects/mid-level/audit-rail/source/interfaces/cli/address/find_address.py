@@ -11,10 +11,10 @@ from interfaces.cli.tables import address_table
 
 
 def run(unit_of_work):
-    section("Buscar endereço")
-    zip_code = required_text("CEP")
-    country = select("País", [item.value for item in Country])
-    number = whole_number("Número")
+    section("Find address")
+    zip_code = required_text("Zip")
+    country = select("Country", [item.value for item in Country])
+    number = whole_number("Number")
     address = FindAddressByZipCountryNumberUseCase(unit_of_work).execute(
         zip_code,
         country,

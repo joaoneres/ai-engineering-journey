@@ -12,3 +12,6 @@ class OccurrenceRepository(Protocol):
 
     def get_by_delivery(self, delivery_id: int) -> List[Occurrence]:
         ...
+
+    def list_all(self) -> List[Occurrence]:
+        ...

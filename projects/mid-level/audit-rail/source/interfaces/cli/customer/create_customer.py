@@ -7,12 +7,12 @@ from interfaces.cli.tables import customer_table
 
 
 def run(unit_of_work):
-    section("Criar cliente")
-    full_name = required_text("Nome")
-    email = required_text("E-mail")
-    phone = required_text("Telefone")
-    age = whole_number("Idade")
-    document = required_text("Documento")
+    section("Create customer")
+    full_name = required_text("Name")
+    email = required_text("Email")
+    phone = required_text("Phone")
+    age = whole_number("Age")
+    document = required_text("Document")
     customer = CreateCustomerUseCase(unit_of_work).execute(
         full_name,
         email,
@@ -20,4 +20,4 @@ def run(unit_of_work):
         age,
         document,
     )
-    console.print(customer_table(customer, "Cliente criado"))
+    console.print(customer_table(customer, "Customer created"))

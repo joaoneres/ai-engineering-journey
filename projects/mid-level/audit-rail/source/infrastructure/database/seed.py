@@ -58,7 +58,7 @@ def main():
     finally:
         session.close()
     print(
-        "Seed aplicado: {addresses} endereços, {customers} clientes, {drivers} motoristas, {deliveries} entregas, {payments} pagamentos, {occurrences} ocorrências.".format(
+        "Seed applied: {addresses} addresses, {customers} customers, {drivers} drivers, {deliveries} deliveries, {payments} payments, {occurrences} occurrences.".format(
             addresses=len(saved_addresses),
             customers=len(saved_customers),
             drivers=len(saved_drivers),
@@ -103,7 +103,7 @@ def _deliveries(addresses, customers, drivers):
         (1, 0, 0, 0, 1050, DeliveryPaymentStatus.PAID, _at(0, 9)),
         (2, 1, 1, 1, 2590, DeliveryPaymentStatus.PAID, _at(0, 11)),
         (3, 2, 2, 0, 780, DeliveryPaymentStatus.PENDING, _at(3, 14)),
-        (4, 3, 3, 2, 4300, DeliveryPaymentStatus.PAID, _at(3, 16)),
+        (4, 3, 3, 2, 4300, DeliveryPaymentStatus.PENDING, _at(3, 16)),
         (5, 1, 1, 0, 1500, DeliveryPaymentStatus.CANCELLED, _at(20, 10)),
         (6, 4, 4, 1, 3200, DeliveryPaymentStatus.CANCELLED, _at(20, 15)),
         (7, 5, 2, 2, 6400, DeliveryPaymentStatus.PENDING, _at(0, 18)),
@@ -159,7 +159,7 @@ def _occurrences(deliveries, drivers):
             by_id[1],
             drivers[0],
             OccurrenceType.DELAY,
-            "Entrega atrasada em 40 minutos",
+            "Delivery delayed by 40 minutes",
             _at(0, 18),
             OccurrenceStatus.OPEN,
         ),
@@ -168,7 +168,7 @@ def _occurrences(deliveries, drivers):
             by_id[2],
             drivers[1],
             OccurrenceType.DAMAGE,
-            "Pacote amassado na entrega",
+            "Package crushed on delivery",
             _at(0, 19, 30),
             OccurrenceStatus.OPEN,
         ),
@@ -177,7 +177,7 @@ def _occurrences(deliveries, drivers):
             by_id[3],
             drivers[0],
             OccurrenceType.INCOMPLETE,
-            "Volume entregue pela metade",
+            "Only half of the shipment was delivered",
             _at(3, 17),
             OccurrenceStatus.CLOSED,
         ),
@@ -186,7 +186,7 @@ def _occurrences(deliveries, drivers):
             by_id[6],
             drivers[1],
             OccurrenceType.LOSS,
-            "Um volume não localizado",
+            "One parcel was not found",
             _at(20, 20),
             OccurrenceStatus.RESOLVED,
         ),
@@ -195,7 +195,7 @@ def _occurrences(deliveries, drivers):
             by_id[7],
             drivers[2],
             OccurrenceType.DELAY,
-            "Ocorrência registrada por engano",
+            "Occurrence recorded by mistake",
             _at(3, 21),
             OccurrenceStatus.CANCELLED,
         ),

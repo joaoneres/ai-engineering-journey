@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import List, Optional
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -20,6 +20,13 @@ class SqlAlchemyAddressRepository:
             if row is None:
                 return None
             return self._to_address(row)
+
+    def list_all(self) -> List[Address]:
+        with session_scope(self) as session:
+            rows = session.scalars(
+                select(AddressModel).order_by(AddressModel.id)
+            ).all()
+            return [self._to_address(row) for row in rows]
 
     def save(self, address: Address) -> Address:
         with session_scope(self, commit=True) as session:
