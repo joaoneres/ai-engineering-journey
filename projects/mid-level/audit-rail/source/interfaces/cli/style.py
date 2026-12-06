@@ -2,6 +2,7 @@ import questionary
 from rich.console import Console
 from rich.panel import Panel
 from rich.rule import Rule
+from rich.table import Table
 
 console = Console()
 
@@ -19,9 +20,24 @@ PROMPT_STYLE = questionary.Style(
         ("pointer", "fg:#5f87ff bold"),
         ("highlighted", "fg:#5f87ff bold"),
         ("selected", "fg:#00af5f"),
+        ("separator", "fg:#5f87ff bold"),
         ("instruction", "fg:#808080"),
     ]
 )
+
+
+def table(title):
+    return Table(
+        title=title,
+        header_style="bold {0}".format(TITLE),
+        border_style=TITLE,
+        title_style="bold {0}".format(TITLE),
+        padding=(0, 1),
+    )
+
+
+def money(currency, cents):
+    return "{currency} {amount:.2f}".format(currency=currency, amount=cents / 100.0)
 
 
 def section(text):

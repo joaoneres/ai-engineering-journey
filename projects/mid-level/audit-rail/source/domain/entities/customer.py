@@ -1,9 +1,10 @@
 from dataclasses import dataclass
+from typing import Optional
 
 
 @dataclass
 class Customer:
-    id: int
+    id: Optional[int]
     full_name: str
     email: str
     phone: str

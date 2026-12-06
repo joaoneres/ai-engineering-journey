@@ -25,6 +25,8 @@ class SqlAlchemyAddressRepository:
         with session_scope(self, commit=True) as session:
             row = self._upsert(session, address.id)
             self._apply_address(row, address)
+            session.flush()
+            session.refresh(row)
             return self._to_address(row)
 
     def find_by_zip_country_number(
@@ -68,7 +70,11 @@ class SqlAlchemyAddressRepository:
         row.country = address.country
 
     @staticmethod
-    def _upsert(session: Session, entity_id: int) -> AddressModel:
+    def _upsert(session: Session, entity_id: Optional[int]) -> AddressModel:
+        if entity_id is None:
+            row = AddressModel()
+            session.add(row)
+            return row
         row = session.get(AddressModel, entity_id)
         if row is None:
             row = AddressModel(id=entity_id)

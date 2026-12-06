@@ -74,7 +74,11 @@ class SqlAlchemyOccurrenceRepository:
         row.status = occurrence.status
 
     @staticmethod
-    def _upsert(session: Session, entity_id: int) -> OccurrenceModel:
+    def _upsert(session: Session, entity_id: Optional[int]) -> OccurrenceModel:
+        if entity_id is None:
+            row = OccurrenceModel()
+            session.add(row)
+            return row
         row = session.get(OccurrenceModel, entity_id)
         if row is None:
             row = OccurrenceModel(id=entity_id)

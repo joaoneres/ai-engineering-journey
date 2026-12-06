@@ -1,6 +1,7 @@
 from typing import List, Optional, Tuple
 
 from application.use_cases.audit.record_audit_event import record_audit_event
+from application.use_cases.guards import require_id
 from domain.entities.delivery import Delivery
 from domain.enums.delivery_payment_status import DeliveryPaymentStatus
 from domain.enums.parse_enum import parse_enum
@@ -21,6 +22,8 @@ class ListDeliveriesUseCase:
         driver_id: Optional[int] = None,
         refund: Optional[bool] = None,
     ) -> Tuple[List[Delivery], int]:
+        require_id(page, "Page")
+        require_id(size, "Page size")
         with self._unit_of_work as unit_of_work:
             if status:
                 status = parse_enum(DeliveryPaymentStatus, status)

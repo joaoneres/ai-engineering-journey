@@ -1,6 +1,9 @@
 from application.use_cases.audit.record_audit_event import record_audit_event
 from application.use_cases.payment.require_payment_sum import require_payment_sum
 from domain.entities.payment import Payment
+from domain.exceptions.business_rule_error import BusinessRuleError
+from domain.exceptions.not_found import NotFound
+from domain.exceptions.validation_error import ValidationError
 from domain.enums.delivery_payment_status import DeliveryPaymentStatus
 from domain.enums.payment_status import PaymentStatus
 from domain.unit_of_work import UnitOfWork
@@ -12,12 +15,18 @@ class ApproveRefundUseCase:
 
     def execute(self, payment_id: int) -> Payment:
         if isinstance(payment_id, bool) or not isinstance(payment_id, int) or payment_id < 1:
-            raise ValueError("Payment id must be a positive integer.")
+            raise ValidationError("Payment id must be a positive integer.")
         with self._unit_of_work as unit_of_work:
             payment = unit_of_work.payments.get_by_id(payment_id)
             if payment is None:
-                raise ValueError("Payment was not found.")
+                raise NotFound("Payment was not found.")
+            if payment.refunded or payment.status is PaymentStatus.REFUNDED:
+                raise BusinessRuleError("This payment is already refunded.")
+            if payment.status is not PaymentStatus.PAID:
+                raise BusinessRuleError("Only a paid payment can be refunded.")
             delivery = payment.delivery
+            if delivery.payment_status is DeliveryPaymentStatus.CANCELLED:
+                raise BusinessRuleError("This delivery is already cancelled.")
             payments = unit_of_work.payments.get_by_delivery(delivery.id)
             if not payments:
                 payments = [payment]

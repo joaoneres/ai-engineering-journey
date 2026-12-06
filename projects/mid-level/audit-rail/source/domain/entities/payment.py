@@ -8,7 +8,7 @@ from domain.enums.payment_status import PaymentStatus
 
 @dataclass
 class Payment:
-    id: int
+    id: Optional[int]
     delivery: Delivery
     method: str
     amount: int

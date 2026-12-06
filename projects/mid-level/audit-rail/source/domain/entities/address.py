@@ -1,9 +1,10 @@
 from dataclasses import dataclass
+from typing import Optional
 
 
 @dataclass
 class Address:
-    id: int
+    id: Optional[int]
     street: str
     number: int
     complement: str

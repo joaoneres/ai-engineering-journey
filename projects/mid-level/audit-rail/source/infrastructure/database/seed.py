@@ -16,6 +16,8 @@ from domain.entities.delivery import Delivery
 from domain.entities.driver import Driver
 from domain.entities.occurrence import Occurrence
 from domain.entities.payment import Payment
+from sqlalchemy import text
+
 from infrastructure.database.postgres import SessionLocal
 from infrastructure.repositories.address_repository import SqlAlchemyAddressRepository
 from infrastructure.repositories.customer_repository import SqlAlchemyCustomerRepository
@@ -48,6 +50,7 @@ def main():
             occurrences.save(occurrence)
             for occurrence in _occurrences(saved_deliveries, saved_drivers)
         ]
+        _sync_identity(session)
         session.commit()
     except Exception:
         session.rollback()
@@ -197,6 +200,24 @@ def _occurrences(deliveries, drivers):
             OccurrenceStatus.CANCELLED,
         ),
     ]
+
+
+def _sync_identity(session):
+    tables = (
+        "addresses",
+        "customers",
+        "drivers",
+        "deliveries",
+        "payments",
+        "occurrences",
+    )
+    for table in tables:
+        session.execute(
+            text(
+                "SELECT setval(pg_get_serial_sequence('{table}', 'id'), "
+                "COALESCE((SELECT MAX(id) FROM {table}), 1))".format(table=table)
+            )
+        )
 
 
 def _at(days_ago, hour, minute=0):

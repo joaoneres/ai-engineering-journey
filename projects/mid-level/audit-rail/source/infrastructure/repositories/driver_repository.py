@@ -24,6 +24,8 @@ class SqlAlchemyDriverRepository:
         with session_scope(self, commit=True) as session:
             row = self._upsert(session, driver.id)
             self._apply_driver(row, driver)
+            session.flush()
+            session.refresh(row)
             return self._to_driver(row)
 
     @staticmethod
@@ -42,7 +44,11 @@ class SqlAlchemyDriverRepository:
         row.document = driver.document
 
     @staticmethod
-    def _upsert(session: Session, entity_id: int) -> DriverModel:
+    def _upsert(session: Session, entity_id: Optional[int]) -> DriverModel:
+        if entity_id is None:
+            row = DriverModel()
+            session.add(row)
+            return row
         row = session.get(DriverModel, entity_id)
         if row is None:
             row = DriverModel(id=entity_id)

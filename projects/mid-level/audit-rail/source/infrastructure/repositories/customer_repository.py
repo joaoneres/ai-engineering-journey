@@ -1,5 +1,6 @@
 from typing import Optional
 
+
 from sqlalchemy.orm import Session
 
 from domain.entities.customer import Customer
@@ -24,6 +25,8 @@ class SqlAlchemyCustomerRepository:
         with session_scope(self, commit=True) as session:
             row = self._upsert(session, customer.id)
             self._apply_customer(row, customer)
+            session.flush()
+            session.refresh(row)
             return self._to_customer(row)
 
     @staticmethod
@@ -46,7 +49,11 @@ class SqlAlchemyCustomerRepository:
         row.document = customer.document
 
     @staticmethod
-    def _upsert(session: Session, entity_id: int) -> CustomerModel:
+    def _upsert(session: Session, entity_id: Optional[int]) -> CustomerModel:
+        if entity_id is None:
+            row = CustomerModel()
+            session.add(row)
+            return row
         row = session.get(CustomerModel, entity_id)
         if row is None:
             row = CustomerModel(id=entity_id)

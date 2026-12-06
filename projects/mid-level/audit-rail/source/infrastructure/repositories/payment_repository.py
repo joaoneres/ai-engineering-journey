@@ -90,7 +90,11 @@ class SqlAlchemyPaymentRepository:
         row.refunded = payment.refunded
 
     @staticmethod
-    def _upsert(session: Session, entity_id: int) -> PaymentModel:
+    def _upsert(session: Session, entity_id: Optional[int]) -> PaymentModel:
+        if entity_id is None:
+            row = PaymentModel()
+            session.add(row)
+            return row
         row = session.get(PaymentModel, entity_id)
         if row is None:
             row = PaymentModel(id=entity_id)

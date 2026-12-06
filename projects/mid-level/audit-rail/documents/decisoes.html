@@ -95,6 +95,17 @@
     .deliveries { left: 450px; top: 560px; height: 300px; }
     .occurrences { left: 70px; top: 1000px; height: 300px; }
     .payments { left: 830px; top: 1000px; height: 300px; }
+    .ex-scroll { overflow-x: auto; margin: 0 0 1.75rem; }
+    .ex { width: 1120px; max-width: 100%; height: auto; display: block; }
+    .ex-bg { fill: #f6f4ef; }
+    .ex-edge { fill: none; stroke: #1c1915; stroke-width: 1.5; }
+    .ex-title { font-family: Georgia, "Times New Roman", serif; font-size: 16px; font-weight: 600; fill: #1c1915; }
+    .ex-label { font-family: Georgia, "Times New Roman", serif; font-size: 13px; fill: #1c1915; }
+    .ex-sub { font-family: Georgia, "Times New Roman", serif; font-size: 12px; fill: #5c564e; }
+    .ex-blue { fill: #d7e4f6; stroke: #24508a; stroke-width: 1.5; }
+    .ex-green { fill: #d9eedb; stroke: #2d6a3a; stroke-width: 1.5; }
+    .ex-yellow { fill: #f8efc4; stroke: #8a6a12; stroke-width: 1.5; }
+    .ex-red { fill: #f6ddd9; stroke: #8d3a32; stroke-width: 1.5; }
   </style>
 </head>
 <body>
@@ -193,14 +204,82 @@
         </tr>
         <tr>
           <td>Enums</td>
-          <td>The earlier free-text choice for these fields is replaced by closed enums in <code>source/domain/enums</code>, one module per set. Payment status is paid, pending, cancelled, or refunded. Delivery payment status is paid, pending, or cancelled. Occurrence type is delay, damage, incomplete, or loss. Occurrence status is open, closed, resolved, or cancelled. Use cases reject any other value. The columns stay varchar(50); there is no Postgres enum type</td>
+          <td>The earlier free-text choice for these fields is replaced by closed enums in <code>source/domain/enums</code>, one module per set. Payment status is paid, pending, cancelled, or refunded. Delivery payment status is paid, pending, or cancelled. Occurrence type is delay, damage, incomplete, or loss. Occurrence status is open, closed, resolved, or cancelled. Payment method is pix, boleto, or credit_card. Country is BRA, USA, ARG, or PRT. Currency is BRL, USD, ARS, or EUR. Use cases reject any other value. The columns stay varchar; there is no Postgres enum type</td>
+        </tr>
+        <tr>
+          <td>Exceptions</td>
+          <td>Domain errors live in <code>source/domain/exceptions</code>, one module per type, all subclasses of <code>DomainError</code>. A missing record raises <code>NotFound</code>. An empty or invalid field raises <code>ValidationError</code>. A broken business rule, such as a payment sum that does not match the delivery price, raises <code>BusinessRuleError</code>. The CLI shows NotFound in yellow and ValidationError and BusinessRuleError in red</td>
         </tr>
         <tr>
           <td>Payment sum</td>
           <td>The earlier decision to avoid PL/pgSQL is revised for this integrity rule only. A deferred constraint trigger on payments rejects INSERT, UPDATE, and DELETE at commit when the sum of payment amounts for a delivery would not equal that delivery price, including writes that bypass the application. Several payments for one delivery can be saved in the same transaction. Create payment and approve refund apply the same check in the application and reject the operation with a clear error when the sum does not match</td>
         </tr>
+        <tr>
+          <td>Creation rules</td>
+          <td>Creating an address, customer, driver, delivery, payment, or occurrence does not ask for that record's id. Postgres assigns it. A new delivery starts as pending. Its status becomes paid only when every payment of that delivery is paid, and cancelled only when a refund is approved. A payment can be created only as pending or paid, only for a delivery that is not cancelled. A paid payment requires the date it was paid. A pending payment cannot have that date. Only a paid payment can start a refund, and a payment or delivery that is already refunded or cancelled cannot be refunded again. A new occurrence starts as open and cannot be opened for a cancelled delivery. A missing record raises NotFound from the use case. Address creation rejects a repeated zip, country, and number</td>
+        </tr>
       </tbody>
     </table>
+
+    <h2>Ciclo de vida de exceções</h2>
+    <p><code>ApproveRefundUseCase</code> and <code>CreatePaymentUseCase</code> raise subclasses of <code>DomainError</code>. The use cases do not catch them.</p>
+    <div class="ex-scroll">
+      <svg class="ex" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" role="img" aria-labelledby="ex-title ex-desc">
+        <title id="ex-title">Exception lifecycle</title>
+        <desc id="ex-desc">CLI input reaches a validation check. An invalid value raises ValidationError before the transaction. A valid value enters the unit of work, which may raise NotFound or BusinessRuleError. Those exceptions roll back the session and return to the CLI panel. NotFound is yellow. ValidationError and BusinessRuleError are red.</desc>
+        <rect class="ex-bg" width="1120" height="640"/>
+        <defs>
+          <marker id="ex-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+            <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1c1915"/>
+          </marker>
+        </defs>
+
+        <rect class="ex-blue" x="36" y="152" width="200" height="96" rx="2"/>
+        <text class="ex-title" x="136" y="186" text-anchor="middle">CLI</text>
+        <text class="ex-label" x="136" y="208" text-anchor="middle">menu.run</text>
+        <text class="ex-sub" x="136" y="228" text-anchor="middle">interfaces/cli/menu.py</text>
+
+        <path class="ex-edge" marker-end="url(#ex-arrow)" d="M 236 200 L 292 200"/>
+
+        <polygon class="ex-yellow" points="400,124 508,200 400,276 292,200"/>
+        <text class="ex-sub" x="400" y="88" text-anchor="middle">ApproveRefundUseCase</text>
+        <text class="ex-sub" x="400" y="104" text-anchor="middle">parse_enum</text>
+        <text class="ex-title" x="400" y="190" text-anchor="middle">ValidationError</text>
+        <text class="ex-sub" x="400" y="210" text-anchor="middle">before the with</text>
+
+        <path class="ex-edge" marker-end="url(#ex-arrow)" d="M 508 200 L 552 200"/>
+        <text class="ex-label" x="530" y="190" text-anchor="middle">valid</text>
+
+        <rect class="ex-green" x="560" y="64" width="524" height="280" rx="2"/>
+        <text class="ex-title" x="822" y="98" text-anchor="middle">SqlAlchemyUnitOfWork</text>
+        <text class="ex-sub" x="822" y="118" text-anchor="middle">infrastructure/unit_of_work/unit_of_work.py</text>
+
+        <polygon class="ex-yellow" points="690,150 770,206 690,262 610,206"/>
+        <text class="ex-title" x="690" y="202" text-anchor="middle">NotFound</text>
+        <text class="ex-sub" x="690" y="220" text-anchor="middle">missing record</text>
+
+        <polygon class="ex-yellow" points="960,148 1064,206 960,264 856,206"/>
+        <text class="ex-title" x="960" y="202" text-anchor="middle">BusinessRuleError</text>
+        <text class="ex-sub" x="960" y="220" text-anchor="middle">require_payment_sum</text>
+
+        <path class="ex-edge" d="M 400 276 L 400 400"/>
+        <text class="ex-label" x="412" y="348">invalid</text>
+        <text class="ex-sub" x="412" y="366">no transaction</text>
+
+        <path class="ex-edge" marker-end="url(#ex-arrow)" d="M 822 344 L 822 400 L 160 400 L 160 470"/>
+        <text class="ex-label" x="700" y="384" text-anchor="middle">rollback() · __exit__</text>
+
+        <rect class="ex-red" x="36" y="470" width="1048" height="140" rx="2"/>
+        <text class="ex-title" x="56" y="498">CLI panel · menu.run</text>
+        <text class="ex-sub" x="56" y="518">style._notice in interfaces/cli/style.py · subclasses of DomainError</text>
+        <rect class="ex-yellow" x="56" y="534" width="470" height="58" rx="2"/>
+        <text class="ex-label" x="291" y="558" text-anchor="middle">NotFound → warning</text>
+        <text class="ex-sub" x="291" y="576" text-anchor="middle">yellow panel</text>
+        <rect class="ex-red" x="546" y="534" width="518" height="58" rx="2"/>
+        <text class="ex-label" x="805" y="558" text-anchor="middle">ValidationError · BusinessRuleError → error</text>
+        <text class="ex-sub" x="805" y="576" text-anchor="middle">red panel</text>
+      </svg>
+    </div>
 
     <h2>Relationships</h2>
     <div class="rel-scroll">

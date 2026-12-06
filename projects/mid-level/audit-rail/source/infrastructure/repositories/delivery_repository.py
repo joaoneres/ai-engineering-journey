@@ -131,7 +131,11 @@ class SqlAlchemyDeliveryRepository:
         row.currency = delivery.currency
 
     @staticmethod
-    def _upsert(session: Session, entity_id: int) -> DeliveryModel:
+    def _upsert(session: Session, entity_id: Optional[int]) -> DeliveryModel:
+        if entity_id is None:
+            row = DeliveryModel()
+            session.add(row)
+            return row
         row = session.get(DeliveryModel, entity_id)
         if row is None:
             row = DeliveryModel(id=entity_id)

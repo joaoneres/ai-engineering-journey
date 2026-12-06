@@ -1,5 +1,10 @@
 from application.use_cases.audit.record_audit_event import record_audit_event
+from application.use_cases.guards import require_text
 from domain.entities.address import Address
+from domain.enums.country import Country
+from domain.enums.parse_enum import parse_enum
+from domain.exceptions.business_rule_error import BusinessRuleError
+from domain.exceptions.validation_error import ValidationError
 from domain.unit_of_work import UnitOfWork
 
 
@@ -9,7 +14,6 @@ class CreateAddressUseCase:
 
     def execute(
         self,
-        address_id: int,
         street: str,
         number: int,
         complement: str,
@@ -19,9 +23,25 @@ class CreateAddressUseCase:
         zip_code: str,
         country: str,
     ) -> Address:
+        street = require_text(street, "Street", 255)
+        if isinstance(number, bool) or not isinstance(number, int) or number < 0:
+            raise ValidationError("Number must be a whole number.")
+        complement = complement.strip() if isinstance(complement, str) else ""
+        neighborhood = require_text(neighborhood, "Neighborhood", 100)
+        city = require_text(city, "City", 100)
+        state = require_text(state, "State", 100)
+        zip_code = require_text(zip_code, "Zip", 20)
+        country = parse_enum(Country, country).value
         with self._unit_of_work as unit_of_work:
+            existing = unit_of_work.addresses.find_by_zip_country_number(
+                zip_code, country, number
+            )
+            if existing is not None:
+                raise BusinessRuleError(
+                    "An address with this zip, country, and number already exists."
+                )
             address = Address(
-                id=address_id,
+                id=None,
                 street=street,
                 number=number,
                 complement=complement,

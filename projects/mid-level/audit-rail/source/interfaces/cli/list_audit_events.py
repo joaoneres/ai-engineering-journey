@@ -1,43 +1,35 @@
-from rich.table import Table
-
 from application.use_cases.audit.list_audit_events import AuditEventsUseCase
-from interfaces.cli.style import TITLE
 from interfaces.cli.style import console
 from interfaces.cli.style import section
+from interfaces.cli.style import table
 from interfaces.cli.style import warning
 
 
 def run(unit_of_work):
-    section("Audit events")
+    section("Eventos de auditoria")
     events = AuditEventsUseCase(unit_of_work).execute()
     if not events:
-        warning("No audit events.")
+        warning("Nenhum evento de auditoria.")
         return
     console.print(_events_table(events))
 
 
 def _events_table(events):
-    table = Table(
-        title="Audit events",
-        header_style="bold {0}".format(TITLE),
-        border_style=TITLE,
-        title_style="bold {0}".format(TITLE),
-        padding=(0, 1),
-    )
-    table.add_column("type")
-    table.add_column("user")
-    table.add_column("entity")
-    table.add_column("old")
-    table.add_column("new")
+    grid = table("Eventos de auditoria")
+    grid.add_column("tipo")
+    grid.add_column("usuário")
+    grid.add_column("entidade")
+    grid.add_column("anterior")
+    grid.add_column("novo")
     for event in events:
-        table.add_row(
+        grid.add_row(
             str(event.get("type", "")),
             str(event.get("user", "")),
             str(event.get("entity", "")),
             _cell(event.get("old")),
             _cell(event.get("new")),
         )
-    return table
+    return grid
 
 
 def _cell(value):
