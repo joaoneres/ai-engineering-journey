@@ -4,6 +4,8 @@ from typing import Optional
 from application.use_cases.audit.record_audit_event import record_audit_event
 from application.use_cases.payment.require_payment_sum import require_payment_sum
 from domain.entities.payment import Payment
+from domain.enums.payment_status import PaymentStatus
+from domain.enums.parse_enum import parse_enum
 from domain.unit_of_work import UnitOfWork
 
 
@@ -17,7 +19,7 @@ class CreatePaymentUseCase:
         delivery_id: int,
         method: str,
         amount: int,
-        status: str,
+        status,
         paid_at: Optional[datetime] = None,
         currency: str = "BRL",
     ) -> Payment:
@@ -25,6 +27,7 @@ class CreatePaymentUseCase:
             delivery = unit_of_work.deliveries.get_by_id(delivery_id)
             if delivery is None:
                 raise ValueError("delivery must exist")
+            status = parse_enum(PaymentStatus, status)
             payment = Payment(
                 id=payment_id,
                 delivery=delivery,

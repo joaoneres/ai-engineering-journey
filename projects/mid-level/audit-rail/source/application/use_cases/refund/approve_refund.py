@@ -1,6 +1,8 @@
 from application.use_cases.audit.record_audit_event import record_audit_event
 from application.use_cases.payment.require_payment_sum import require_payment_sum
 from domain.entities.payment import Payment
+from domain.enums.delivery_payment_status import DeliveryPaymentStatus
+from domain.enums.payment_status import PaymentStatus
 from domain.unit_of_work import UnitOfWork
 
 
@@ -28,9 +30,9 @@ class ApproveRefundUseCase:
                     for item in payments
                 ],
             }
-            delivery.payment_status = "cancelled"
+            delivery.payment_status = DeliveryPaymentStatus.CANCELLED
             for item in payments:
-                item.status = "refunded"
+                item.status = PaymentStatus.REFUNDED
                 item.refunded = True
                 unit_of_work.payments.save(item)
             unit_of_work.deliveries.save(delivery)

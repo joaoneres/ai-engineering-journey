@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from domain.entities.address import Address
+from domain.enums.delivery_payment_status import DeliveryPaymentStatus
 from domain.entities.customer import Customer
 from domain.entities.driver import Driver
 
@@ -13,6 +14,6 @@ class Delivery:
     customer: Customer
     driver: Driver
     price: int
-    payment_status: str
+    payment_status: DeliveryPaymentStatus
     date: datetime
     currency: str = "BRL"

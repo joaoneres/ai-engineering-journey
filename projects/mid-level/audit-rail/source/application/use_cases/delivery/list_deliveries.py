@@ -2,6 +2,8 @@ from typing import List, Optional, Tuple
 
 from application.use_cases.audit.record_audit_event import record_audit_event
 from domain.entities.delivery import Delivery
+from domain.enums.delivery_payment_status import DeliveryPaymentStatus
+from domain.enums.parse_enum import parse_enum
 from domain.unit_of_work import UnitOfWork
 
 
@@ -20,6 +22,8 @@ class ListDeliveriesUseCase:
         refund: Optional[bool] = None,
     ) -> Tuple[List[Delivery], int]:
         with self._unit_of_work as unit_of_work:
+            if status:
+                status = parse_enum(DeliveryPaymentStatus, status)
             deliveries, total = unit_of_work.deliveries.find_paginated(
                 page,
                 size,

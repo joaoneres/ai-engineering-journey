@@ -169,7 +169,7 @@
         </tr>
         <tr>
           <td>String lengths</td>
-          <td>Street and complement varchar(255). Neighborhood, city, and state varchar(100). Zip varchar(20). Country and currency varchar(3). Full name and email varchar(255). Phone varchar(30). Document varchar(50). Occurrence type and status, delivery payment_status, and payment method and status are varchar(50)</td>
+          <td>Street and complement varchar(255). Neighborhood, city, and state varchar(100). Zip varchar(20). Country and currency varchar(3). Full name and email varchar(255). Phone varchar(30). Document varchar(50). Payment method stays varchar(50). Payment status, delivery payment status, and occurrence type and status are closed enums stored in varchar(50)</td>
         </tr>
         <tr>
           <td>Delivery date</td>
@@ -190,6 +190,10 @@
         <tr>
           <td>Cached summary</td>
           <td>Redis key <code>audit_rail_summary</code> expires after 30 minutes. The JSON value holds the delivery count, the payment count, the sum of paid amounts in cents, the refund count, and payment counts for paid, pending, and refunded. The key is removed when it expires or when the reset-summary-cache use case deletes it. The CLI shows the summary and the reset action</td>
+        </tr>
+        <tr>
+          <td>Enums</td>
+          <td>The earlier free-text choice for these fields is replaced by closed enums in <code>source/domain/enums</code>, one module per set. Payment status is paid, pending, cancelled, or refunded. Delivery payment status is paid, pending, or cancelled. Occurrence type is delay, damage, incomplete, or loss. Occurrence status is open, closed, resolved, or cancelled. Use cases reject any other value. The columns stay varchar(50); there is no Postgres enum type</td>
         </tr>
         <tr>
           <td>Payment sum</td>
@@ -354,7 +358,7 @@
               <tr><th>driver_id</th><td>bigint</td><td class="fk">FK</td></tr>
               <tr><th>price</th><td>integer cents</td><td></td></tr>
               <tr><th>currency</th><td>varchar(3) default BRL</td><td></td></tr>
-              <tr><th>payment_status</th><td>varchar(50)</td><td></td></tr>
+              <tr><th>payment_status</th><td>enum paid, pending, cancelled</td><td></td></tr>
             </tbody>
           </table>
         </article>
@@ -365,10 +369,10 @@
               <tr><th>id</th><td>bigserial</td><td class="pk">PK</td></tr>
               <tr><th>delivery_id</th><td>bigint</td><td class="fk">FK</td></tr>
               <tr><th>driver_id</th><td>bigint</td><td class="fk">FK</td></tr>
-              <tr><th>type</th><td>varchar(50)</td><td></td></tr>
+              <tr><th>type</th><td>enum delay, damage, incomplete, loss</td><td></td></tr>
               <tr><th>description</th><td>text</td><td></td></tr>
               <tr><th>date</th><td>timestamp</td><td></td></tr>
-              <tr><th>status</th><td>varchar(50)</td><td></td></tr>
+              <tr><th>status</th><td>enum open, closed, resolved, cancelled</td><td></td></tr>
             </tbody>
           </table>
         </article>
@@ -381,7 +385,7 @@
               <tr><th>method</th><td>varchar(50)</td><td></td></tr>
               <tr><th>amount</th><td>integer cents</td><td></td></tr>
               <tr><th>currency</th><td>varchar(3) default BRL</td><td></td></tr>
-              <tr><th>status</th><td>varchar(50)</td><td></td></tr>
+              <tr><th>status</th><td>enum paid, pending, cancelled, refunded</td><td></td></tr>
               <tr><th>paid_at</th><td>timestamp</td><td></td></tr>
             </tbody>
           </table>

@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from domain.entities.delivery import Delivery
+from domain.enums.occurrence_status import OccurrenceStatus
+from domain.enums.occurrence_type import OccurrenceType
 from domain.entities.driver import Driver
 
 
@@ -10,7 +12,7 @@ class Occurrence:
     id: int
     delivery: Delivery
     driver: Driver
-    type: str
+    type: OccurrenceType
     description: str
     date: datetime
-    status: str
+    status: OccurrenceStatus

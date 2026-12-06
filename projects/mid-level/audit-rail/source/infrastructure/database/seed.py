@@ -7,6 +7,10 @@ if str(SOURCE) not in sys.path:
     sys.path.insert(0, str(SOURCE))
 
 from domain.entities.address import Address
+from domain.enums.delivery_payment_status import DeliveryPaymentStatus
+from domain.enums.occurrence_status import OccurrenceStatus
+from domain.enums.occurrence_type import OccurrenceType
+from domain.enums.payment_status import PaymentStatus
 from domain.entities.customer import Customer
 from domain.entities.delivery import Delivery
 from domain.entities.driver import Driver
@@ -93,13 +97,13 @@ def _drivers():
 
 def _deliveries(addresses, customers, drivers):
     plan = [
-        (1, 0, 0, 0, 1050, "paid", _at(0, 9)),
-        (2, 1, 1, 1, 2590, "paid", _at(0, 11)),
-        (3, 2, 2, 0, 780, "pending", _at(3, 14)),
-        (4, 3, 3, 2, 4300, "paid", _at(3, 16)),
-        (5, 1, 1, 0, 1500, "cancelled", _at(20, 10)),
-        (6, 4, 4, 1, 3200, "cancelled", _at(20, 15)),
-        (7, 5, 2, 2, 6400, "pending", _at(0, 18)),
+        (1, 0, 0, 0, 1050, DeliveryPaymentStatus.PAID, _at(0, 9)),
+        (2, 1, 1, 1, 2590, DeliveryPaymentStatus.PAID, _at(0, 11)),
+        (3, 2, 2, 0, 780, DeliveryPaymentStatus.PENDING, _at(3, 14)),
+        (4, 3, 3, 2, 4300, DeliveryPaymentStatus.PAID, _at(3, 16)),
+        (5, 1, 1, 0, 1500, DeliveryPaymentStatus.CANCELLED, _at(20, 10)),
+        (6, 4, 4, 1, 3200, DeliveryPaymentStatus.CANCELLED, _at(20, 15)),
+        (7, 5, 2, 2, 6400, DeliveryPaymentStatus.PENDING, _at(0, 18)),
     ]
     return [
         Delivery(
@@ -118,16 +122,16 @@ def _deliveries(addresses, customers, drivers):
 def _payments(deliveries):
     by_id = {delivery.id: delivery for delivery in deliveries}
     rows = [
-        (1, 1, "pix", 1050, "paid", False, _at(0, 10)),
-        (2, 2, "boleto", 2590, "paid", False, _at(0, 11)),
-        (3, 3, "credit_card", 780, "pending", False, None),
-        (4, 4, "pix", 4300, "cancelled", False, _at(3, 9, 30)),
-        (5, 5, "credit_card", 1500, "refunded", True, _at(3, 16)),
-        (6, 6, "pix", 2000, "refunded", True, _at(20, 10)),
-        (7, 6, "boleto", 1200, "refunded", True, _at(20, 15)),
-        (8, 7, "pix", 2100, "paid", False, _at(0, 9)),
-        (9, 7, "boleto", 2100, "pending", False, None),
-        (10, 7, "credit_card", 2200, "paid", False, _at(3, 12)),
+        (1, 1, "pix", 1050, PaymentStatus.PAID, False, _at(0, 10)),
+        (2, 2, "boleto", 2590, PaymentStatus.PAID, False, _at(0, 11)),
+        (3, 3, "credit_card", 780, PaymentStatus.PENDING, False, None),
+        (4, 4, "pix", 4300, PaymentStatus.CANCELLED, False, _at(3, 9, 30)),
+        (5, 5, "credit_card", 1500, PaymentStatus.REFUNDED, True, _at(3, 16)),
+        (6, 6, "pix", 2000, PaymentStatus.REFUNDED, True, _at(20, 10)),
+        (7, 6, "boleto", 1200, PaymentStatus.REFUNDED, True, _at(20, 15)),
+        (8, 7, "pix", 2100, PaymentStatus.PAID, False, _at(0, 9)),
+        (9, 7, "boleto", 2100, PaymentStatus.PENDING, False, None),
+        (10, 7, "credit_card", 2200, PaymentStatus.PAID, False, _at(3, 12)),
     ]
     return [
         Payment(
@@ -151,46 +155,46 @@ def _occurrences(deliveries, drivers):
             1,
             by_id[1],
             drivers[0],
-            "delay",
+            OccurrenceType.DELAY,
             "Entrega atrasada em 40 minutos",
             _at(0, 18),
-            "open",
+            OccurrenceStatus.OPEN,
         ),
         Occurrence(
             2,
             by_id[2],
             drivers[1],
-            "damage",
+            OccurrenceType.DAMAGE,
             "Pacote amassado na entrega",
             _at(0, 19, 30),
-            "open",
+            OccurrenceStatus.OPEN,
         ),
         Occurrence(
             3,
             by_id[3],
             drivers[0],
-            "incomplete",
+            OccurrenceType.INCOMPLETE,
             "Volume entregue pela metade",
             _at(3, 17),
-            "closed",
+            OccurrenceStatus.CLOSED,
         ),
         Occurrence(
             4,
             by_id[6],
             drivers[1],
-            "loss",
+            OccurrenceType.LOSS,
             "Um volume não localizado",
             _at(20, 20),
-            "resolved",
+            OccurrenceStatus.RESOLVED,
         ),
         Occurrence(
             5,
             by_id[7],
             drivers[2],
-            "delay",
+            OccurrenceType.DELAY,
             "Ocorrência registrada por engano",
             _at(3, 21),
-            "cancelled",
+            OccurrenceStatus.CANCELLED,
         ),
     ]
 

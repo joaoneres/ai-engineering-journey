@@ -1,4 +1,5 @@
 from datetime import datetime
+from enum import Enum
 
 AUDIT_USER = "system"
 
@@ -16,6 +17,8 @@ def record_audit_event(unit_of_work, event_type, entity, old, new):
 
 
 def _plain(value):
+    if isinstance(value, Enum):
+        return value.value
     if isinstance(value, datetime):
         return value.isoformat()
     if isinstance(value, dict):

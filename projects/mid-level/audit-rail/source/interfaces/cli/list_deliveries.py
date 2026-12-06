@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from rich.table import Table
 
 from application.use_cases.delivery.list_deliveries import ListDeliveriesUseCase
+from domain.enums.delivery_payment_status import DeliveryPaymentStatus
 from interfaces.cli.style import TITLE
 from interfaces.cli.style import ask
 from interfaces.cli.style import console
@@ -11,9 +12,9 @@ from interfaces.cli.style import select
 from interfaces.cli.style import warning
 
 _STATUS_STYLE = {
-    "paid": "green",
-    "pending": "yellow",
-    "cancelled": "red",
+    DeliveryPaymentStatus.PAID: "green",
+    DeliveryPaymentStatus.PENDING: "yellow",
+    DeliveryPaymentStatus.CANCELLED: "red",
 }
 
 
@@ -62,7 +63,7 @@ def _delivery_table(deliveries):
             str(delivery.id),
             "[{style}]{status}[/{style}]".format(
                 style=_STATUS_STYLE.get(status, "white"),
-                status=status,
+                status=status.value,
             ),
             delivery.customer.full_name,
             delivery.driver.full_name,
@@ -122,7 +123,10 @@ def _date(message):
 
 
 def _status_filter():
-    choice = select("Status", ["All", "paid", "pending", "cancelled"])
+    choice = select(
+        "Status",
+        ["All"] + [status.value for status in DeliveryPaymentStatus],
+    )
     if choice == "All":
         return None
     return choice

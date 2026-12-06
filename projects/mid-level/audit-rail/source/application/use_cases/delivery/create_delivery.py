@@ -2,6 +2,8 @@ from datetime import datetime
 
 from application.use_cases.audit.record_audit_event import record_audit_event
 from domain.entities.delivery import Delivery
+from domain.enums.delivery_payment_status import DeliveryPaymentStatus
+from domain.enums.parse_enum import parse_enum
 from domain.unit_of_work import UnitOfWork
 
 
@@ -16,7 +18,7 @@ class CreateDeliveryUseCase:
         customer_id: int,
         driver_id: int,
         price: int,
-        payment_status: str,
+        payment_status,
         date: datetime,
         currency: str = "BRL",
     ) -> Delivery:
@@ -26,6 +28,7 @@ class CreateDeliveryUseCase:
             driver = unit_of_work.drivers.get_by_id(driver_id)
             if address is None or customer is None or driver is None:
                 raise ValueError("address, customer, and driver must exist")
+            payment_status = parse_enum(DeliveryPaymentStatus, payment_status)
             delivery = Delivery(
                 id=delivery_id,
                 address=address,

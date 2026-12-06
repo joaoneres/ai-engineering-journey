@@ -1,11 +1,16 @@
 import json
 
 from application.use_cases.audit.record_audit_event import record_audit_event
+from domain.enums.payment_status import PaymentStatus
 from domain.unit_of_work import UnitOfWork
 
 SUMMARY_KEY = "audit_rail_summary"
 SUMMARY_TTL_SECONDS = 30 * 60
-_PAYMENT_STATUSES = ("paid", "pending", "refunded")
+_PAYMENT_STATUSES = (
+    PaymentStatus.PAID,
+    PaymentStatus.PENDING,
+    PaymentStatus.REFUNDED,
+)
 
 
 class CachedSummaryUseCase:
@@ -33,12 +38,12 @@ class CachedSummaryUseCase:
 
 def _summary(unit_of_work):
     payments_by_status = {
-        status: unit_of_work.payments.count(status) for status in _PAYMENT_STATUSES
+        status.value: unit_of_work.payments.count(status) for status in _PAYMENT_STATUSES
     }
     return {
         "deliveries": unit_of_work.deliveries.count(),
         "payments": unit_of_work.payments.count(),
-        "paid_amount_cents": unit_of_work.payments.sum_amount("paid"),
+        "paid_amount_cents": unit_of_work.payments.sum_amount(PaymentStatus.PAID),
         "refunds": payments_by_status["refunded"],
         "payments_by_status": payments_by_status,
     }
