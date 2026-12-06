@@ -36,6 +36,10 @@ class CachedSummaryUseCase:
             return summary, from_cache
 
 
+def invalidate_cached_summary(unit_of_work):
+    unit_of_work.redis.delete(SUMMARY_KEY)
+
+
 def _summary(unit_of_work):
     payments_by_status = {
         status.value: unit_of_work.payments.count(status) for status in _PAYMENT_STATUSES

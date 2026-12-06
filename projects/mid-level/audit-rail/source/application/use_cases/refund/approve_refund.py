@@ -1,4 +1,5 @@
 from application.use_cases.audit.record_audit_event import record_audit_event
+from application.use_cases.summary.cached_summary import invalidate_cached_summary
 from application.use_cases.guards import require_id
 from application.use_cases.payment.require_payment_sum import require_exact_sum
 from domain.entities.payment import Payment
@@ -50,6 +51,7 @@ class ApproveRefundUseCase:
                 if saved.id == payment.id:
                     updated = saved
             unit_of_work.commit()
+            invalidate_cached_summary(unit_of_work)
             record_audit_event(
                 unit_of_work,
                 "approve_refund",

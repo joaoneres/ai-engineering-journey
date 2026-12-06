@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Optional
 
 from application.use_cases.audit.record_audit_event import record_audit_event
+from application.use_cases.summary.cached_summary import invalidate_cached_summary
 from application.use_cases.guards import require_datetime
 from application.use_cases.guards import require_id
 from application.use_cases.payment.require_payment_sum import require_not_over_price
@@ -67,6 +68,7 @@ class CreatePaymentUseCase:
             unit_of_work.deliveries.save(delivery)
             saved = unit_of_work.payments.save(payment)
             unit_of_work.commit()
+            invalidate_cached_summary(unit_of_work)
             record_audit_event(
                 unit_of_work,
                 "create_payment",

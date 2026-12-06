@@ -15,7 +15,7 @@ class Occurrence(Base):
     __tablename__ = "occurrences"
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
-    delivery_id: Mapped[int] = mapped_column(ForeignKey("deliveries.id"), nullable=False)
+    delivery_id: Mapped[int] = mapped_column(ForeignKey("deliveries.id"), nullable=False, index=True)
     driver_id: Mapped[int] = mapped_column(ForeignKey("drivers.id"), nullable=False)
     type: Mapped[OccurrenceType] = mapped_column(
         Enum(

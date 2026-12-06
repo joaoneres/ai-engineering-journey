@@ -1,7 +1,7 @@
 from typing import List, Optional, Tuple
 
 from sqlalchemy import exists, func, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, contains_eager, selectinload
 
 from domain.entities.delivery import Delivery
 from infrastructure.database.postgres import SessionLocal
@@ -79,15 +79,27 @@ class SqlAlchemyDeliveryRepository:
                 status, period, customer_id, driver_id, refunded
             )
             count_query = select(func.count()).select_from(DeliveryModel)
-            page_query = select(DeliveryModel).order_by(DeliveryModel.id)
+            page_query = (
+                select(DeliveryModel)
+                .join(DeliveryModel.customer)
+                .join(DeliveryModel.driver)
+                .outerjoin(DeliveryModel.occurrences)
+                .options(
+                    contains_eager(DeliveryModel.customer),
+                    contains_eager(DeliveryModel.driver),
+                    selectinload(DeliveryModel.address),
+                )
+                .distinct()
+                .order_by(DeliveryModel.id)
+            )
             if conditions:
                 count_query = count_query.where(*conditions)
                 page_query = page_query.where(*conditions)
             total = session.scalar(count_query)
             offset = (page - 1) * size if page > 0 else 0
             rows = session.scalars(
-                page_query.offset(offset).limit(size).options(*_DELIVERY_LOAD)
-            ).all()
+                page_query.offset(offset).limit(size)
+            ).unique().all()
             return [self._to_delivery(row) for row in rows], total or 0
 
     @staticmethod

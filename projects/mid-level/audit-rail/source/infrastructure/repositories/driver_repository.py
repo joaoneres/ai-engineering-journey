@@ -1,6 +1,6 @@
 from typing import List, Optional
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from domain.entities.driver import Driver
@@ -23,7 +23,21 @@ class SqlAlchemyDriverRepository:
 
     def list_all(self) -> List[Driver]:
         with session_scope(self) as session:
-            rows = session.scalars(select(DriverModel).order_by(DriverModel.id)).all()
+            driver_ids = session.execute(
+                text(
+                    "SELECT DISTINCT drivers.id "
+                    "FROM deliveries "
+                    "RIGHT JOIN drivers ON drivers.id = deliveries.driver_id "
+                    "ORDER BY drivers.id"
+                )
+            ).scalars().all()
+            if not driver_ids:
+                return []
+            rows = session.scalars(
+                select(DriverModel)
+                .where(DriverModel.id.in_(driver_ids))
+                .order_by(DriverModel.id)
+            ).all()
             return [self._to_driver(row) for row in rows]
 
     def save(self, driver: Driver) -> Driver:

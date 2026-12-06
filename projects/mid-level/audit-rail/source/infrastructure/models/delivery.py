@@ -16,11 +16,11 @@ class Delivery(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     address_id: Mapped[int] = mapped_column(ForeignKey("addresses.id"), nullable=False)
-    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"), nullable=False)
-    driver_id: Mapped[int] = mapped_column(ForeignKey("drivers.id"), nullable=False)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"), nullable=False, index=True)
+    driver_id: Mapped[int] = mapped_column(ForeignKey("drivers.id"), nullable=False, index=True)
     price: Mapped[int] = mapped_column(Integer, nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="BRL")
-    date: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    date: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
     payment_status: Mapped[DeliveryPaymentStatus] = mapped_column(
         Enum(
             DeliveryPaymentStatus,
@@ -29,6 +29,7 @@ class Delivery(Base):
             values_callable=lambda items: [item.value for item in items],
         ),
         nullable=False,
+        index=True,
     )
 
     address: Mapped[Address] = relationship(back_populates="deliveries")
