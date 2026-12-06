@@ -12,6 +12,7 @@ class ApproveRefundUseCase:
             if payment is None:
                 raise ValueError("payment must exist")
             payment.status = "refunded"
+            payment.refunded = True
             payment.delivery.payment_status = "cancelled"
             unit_of_work.payments.save(payment)
             unit_of_work.deliveries.save(payment.delivery)

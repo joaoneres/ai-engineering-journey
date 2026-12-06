@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from domain.entities.delivery import Delivery
 from domain.unit_of_work import UnitOfWork
@@ -17,14 +17,14 @@ class ListDeliveriesUseCase:
         customer_id: Optional[int] = None,
         driver_id: Optional[int] = None,
         refund: Optional[bool] = None,
-    ) -> List[Delivery]:
+    ) -> Tuple[List[Delivery], int]:
         with self._unit_of_work as unit_of_work:
-            return unit_of_work.deliveries.list(
+            return unit_of_work.deliveries.find_paginated(
                 page,
                 size,
                 status=status or None,
                 period=period or None,
                 customer_id=customer_id,
                 driver_id=driver_id,
-                refund=refund,
+                refunded=refund,
             )
