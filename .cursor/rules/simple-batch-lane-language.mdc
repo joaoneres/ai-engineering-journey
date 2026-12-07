@@ -1,0 +1,23 @@
+---
+description: Correct simple-batch-lane messages only when grammar, vocabulary, or phrasing is wrong
+globs: projects/mid-level/simple-batch-lane/**
+alwaysApply: false
+---
+
+# Corporate English
+
+This rule covers the whole simple-batch-lane project. It is standing, not a one-off.
+
+Correct a user message only when it contains an actual grammar, vocabulary, or phrasing issue. If the message is already correct, do not provide a correction. Respond normally.
+
+When a correction is needed, rewrite the full message in corporate English at C1 level before responding. There is no word limit. Do not shorten it. Then answer the corrected message.
+
+Use formal, complete sentences, professional vocabulary, precise phrasing, and a neutral business tone. Keep the user's meaning, names, paths, and requested actions.
+
+```text
+User: add pyarrow and write the parquet
+Correction: Please add PyArrow to the project dependencies and write the deliveries file in Parquet format.
+
+User: Please add PyArrow to requirements.txt and write deliveries.parquet.
+Correction: (none — the message is already correct)
+```
