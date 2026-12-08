@@ -69,12 +69,14 @@ def run_job(database_path, clock=None, execution_version=None, stage=None, pendi
             rows_read,
             rows_written,
             rows_rejected,
+            rows_pending,
         )
         unit_of_work.commit()
     return {
         "rows_read": rows_read,
         "rows_written": rows_written,
         "rows_rejected": rows_rejected,
+        "rows_delayed": rows_pending,
         "started_at": started_at,
         "finished_at": finished_at,
         "execution_version": version,
@@ -152,15 +154,25 @@ def _load(unit_of_work, row, record, now):
     unit_of_work.raw_intake.mark_valid(row["id"], format_utc(now))
 
 
-def _record_pass(unit_of_work, version, started_at, finished_at, rows_read, rows_written, rows_rejected):
+def _record_pass(unit_of_work, version, started_at, finished_at, rows_read, rows_written, rows_rejected, rows_delayed):
     """Record validation, transformation, and load. Each keeps its own counts."""
     accepted = rows_written
-    _insert(unit_of_work, Stage.VALIDATION, version, started_at, finished_at, rows_read, accepted, rows_rejected)
+    _insert(
+        unit_of_work,
+        Stage.VALIDATION,
+        version,
+        started_at,
+        finished_at,
+        rows_read,
+        accepted,
+        rows_rejected,
+        rows_delayed=rows_delayed,
+    )
     _insert(unit_of_work, Stage.TRANSFORMATION, version, started_at, finished_at, accepted, accepted, 0)
     _insert(unit_of_work, Stage.LOAD, version, started_at, finished_at, accepted, accepted, 0)
 
 
-def _insert(unit_of_work, stage, version, started_at, finished_at, rows_read, rows_written, rows_rejected):
+def _insert(unit_of_work, stage, version, started_at, finished_at, rows_read, rows_written, rows_rejected, rows_delayed=0):
     insert_stage(
         unit_of_work.run_log,
         stage,
@@ -171,4 +183,6 @@ def _insert(unit_of_work, stage, version, started_at, finished_at, rows_read, ro
         rows_read,
         rows_written,
         rows_rejected,
+        rows_inserted=rows_written,
+        rows_delayed=rows_delayed,
     )

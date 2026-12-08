@@ -15,6 +15,7 @@ MIGRATIONS = (
     "008_run_log_stage.sql",
     "009_units.sql",
     "010_daily_operations.sql",
+    "011_run_log_metrics.sql",
 )
 
 # Lookups use the business code. Foreign keys use the integer id.

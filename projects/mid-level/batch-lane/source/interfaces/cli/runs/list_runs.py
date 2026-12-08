@@ -12,7 +12,11 @@ COLUMNS = (
     "duration_ms",
     "rows_read",
     "rows_written",
+    "rows_inserted",
+    "rows_updated",
     "rows_rejected",
+    "rows_deduplicated",
+    "rows_delayed",
     "started_at",
     "finished_at",
 )

@@ -26,14 +26,19 @@ def test_record_stage_writes_the_run(database, rows):
         1,
     )
     found = rows(
-        "SELECT stage, status, rows_read, rows_written, rows_rejected, duration_ms FROM run_log"
+        "SELECT stage, status, rows_read, rows_written, rows_inserted, rows_updated, "
+        "rows_rejected, rows_deduplicated, rows_delayed, duration_ms FROM run_log"
     )
     assert found == [{
         "stage": "queue_pass",
         "status": "succeeded",
         "rows_read": 3,
         "rows_written": 2,
+        "rows_inserted": 2,
+        "rows_updated": 0,
         "rows_rejected": 1,
+        "rows_deduplicated": 0,
+        "rows_delayed": 0,
         "duration_ms": 2000,
     }]
 
@@ -61,3 +66,7 @@ def test_record_stage_writes_a_json_line(database, capsys):
     assert payload["detail"] == "disk full"
     assert payload["rows_read"] == 3
     assert payload["rows_rejected"] == 1
+    assert payload["rows_inserted"] == 0
+    assert payload["rows_updated"] == 0
+    assert payload["rows_deduplicated"] == 0
+    assert payload["rows_delayed"] == 0

@@ -51,6 +51,9 @@ def test_missing_parent_waits_and_then_loads(database, rows, counts):
     assert first["rows_read"] == 10
     assert first["rows_written"] == 0
     assert first["rows_rejected"] == 0
+    assert first["rows_delayed"] == 10
+    delayed = rows("SELECT stage, rows_delayed FROM run_log WHERE stage = 'validation'")
+    assert delayed[0]["rows_delayed"] == 10
     waiting = rows("SELECT attempt_count, next_eligible_at, rejection_reason, status FROM raw_intake")
     assert all(row["status"] == "pending" for row in waiting)
     assert all(row["attempt_count"] == 1 for row in waiting)

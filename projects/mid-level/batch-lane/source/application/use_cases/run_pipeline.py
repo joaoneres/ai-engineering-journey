@@ -98,6 +98,7 @@ def _audit_stage(database_path, version, clock, stages, failed, detail=None):
     rows_read = sum(stage["rows_read"] for stage in stages)
     rows_written = sum(stage["rows_written"] for stage in stages)
     rows_rejected = sum(stage["rows_rejected"] for stage in stages)
+    rows_delayed = sum(stage.get("rows_delayed", 0) for stage in stages)
     status = FAILED if failed else SUCCEEDED
     record_stage(
         database_path,
@@ -110,6 +111,8 @@ def _audit_stage(database_path, version, clock, stages, failed, detail=None):
         rows_written,
         rows_rejected,
         detail,
+        rows_inserted=rows_written,
+        rows_delayed=rows_delayed,
     )
     return _view(
         Stage.AUDIT.value,
