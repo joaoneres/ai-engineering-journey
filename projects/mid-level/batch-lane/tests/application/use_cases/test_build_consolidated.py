@@ -7,10 +7,12 @@ from pathlib import Path
 
 from application.use_cases.attach_file import attach_file
 from application.use_cases.build_consolidated import build_consolidated
+from application.use_cases.ingest_source import ingest_source
 from application.use_cases.run_job import run_job
+from domain.enums import SourceName
 
 ROOT = Path(__file__).resolve().parents[3]
-RAW = ROOT / "data" / "raw"
+RAW = ROOT / "data" / "sources" / "raw"
 START = datetime(2026, 12, 7, 18, 0, tzinfo=timezone.utc)
 
 
@@ -166,20 +168,17 @@ def test_running_again_replaces_the_date_files(database, rows, write, output_dir
 
 def test_sample_files_file_a_delivery_under_the_collection_date(database, rows, output_dir):
     """The sample files file a delivery under the collection date."""
-    for name, table in (
-        ("clients.csv", "clients"),
-        ("units.csv", "units"),
-        ("collections.csv", "collections"),
-        ("deliveries.parquet", "deliveries"),
-        ("occurrences.json", "occurrences"),
-    ):
-        attach_file(database, str(RAW / name), table, clock=lambda: START)
+    ingest_source(database, SourceName.CLIENTS_DB.value, clock=lambda: START)
+    ingest_source(database, SourceName.COLLECTIONS_API.value, clock=lambda: START)
+    ingest_source(database, SourceName.DELIVERIES_FILE.value, clock=lambda: START)
+    ingest_source(database, SourceName.DRIVERS_JSON.value, clock=lambda: START)
+    attach_file(database, str(RAW / "units.csv"), "units", clock=lambda: START)
     run_job(database, clock=lambda: START)
     result = build_consolidated(database, str(output_dir), clock=lambda: START)
     assert result["rows_read"] == 35
     assert result["rows_written"] == 22
-    with (RAW / "collections.csv").open(newline="") as handle:
-        collections = list(csv.DictReader(handle))
+    with (ROOT / "data" / "sources" / "api" / "collections-api.json").open(encoding="utf-8") as handle:
+        collections = json.load(handle)
     collection = next(row for row in collections if row["collection_code"] == "COL-2401")
     detail = _csv(output_dir / collection["operation_date"] / "daily_operations.csv")
     delivery = next(row for row in detail if row["code"] == "DEL-9001")

@@ -1,9 +1,0 @@
-client_code,name,segment,city,state,region,active
-CL-1001,North Market,retail,Manaus,AM,North,true
-CL-1002,Serra Wholesale,wholesale,Belo Horizonte,MG,Southeast,true
-CL-1003,Coast Pharmacy,pharmacy,Recife,PE,Northeast,true
-CL-1004,Pampa Foods,food,Porto Alegre,RS,South,true
-CL-1005,Cerrado Tech,electronics,Brasilia,DF,Central-West,true
-CL-1006,Bay Textiles,apparel,Salvador,BA,Northeast,false
-CL-1007,Valley Minerals,industrial,Vitoria,ES,Southeast,true
-CL-1008,Pantanal Grains,agribusiness,Cuiaba,MT,Central-West,true

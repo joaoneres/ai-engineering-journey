@@ -5,19 +5,21 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from application.use_cases.attach_file import attach_file
+from application.use_cases.ingest_source import ingest_source
 from application.use_cases.run_job import run_job
+from domain.enums import SourceName
 
 ROOT = Path(__file__).resolve().parents[3]
-RAW = ROOT / "data" / "raw"
+RAW = ROOT / "data" / "sources" / "raw"
 START = datetime(2026, 12, 7, 15, 0, tzinfo=timezone.utc)
 
 
 def test_sample_files_load_in_one_pass(database, rows, counts):
     """The sample files load in one pass."""
-    attach_file(database, str(RAW / "occurrences.json"), "occurrences", clock=lambda: START)
-    attach_file(database, str(RAW / "deliveries.parquet"), "deliveries", clock=lambda: START)
-    attach_file(database, str(RAW / "collections.csv"), "collections", clock=lambda: START)
-    attach_file(database, str(RAW / "clients.csv"), "clients", clock=lambda: START)
+    ingest_source(database, SourceName.DRIVERS_JSON.value, clock=lambda: START)
+    ingest_source(database, SourceName.DELIVERIES_FILE.value, clock=lambda: START)
+    ingest_source(database, SourceName.COLLECTIONS_API.value, clock=lambda: START)
+    ingest_source(database, SourceName.CLIENTS_DB.value, clock=lambda: START)
     attach_file(database, str(RAW / "units.csv"), "units", clock=lambda: START)
     result = run_job(database, clock=lambda: START + timedelta(minutes=1))
     assert result["rows_read"] == result["rows_written"] + result["rows_rejected"]
@@ -46,7 +48,7 @@ def test_sample_files_load_in_one_pass(database, rows, counts):
 
 def test_missing_parent_waits_and_then_loads(database, rows, counts):
     """A child with no parent waits, then loads when the parent arrives."""
-    attach_file(database, str(RAW / "collections.csv"), "collections", clock=lambda: START)
+    ingest_source(database, SourceName.COLLECTIONS_API.value, clock=lambda: START)
     first = run_job(database, clock=lambda: START)
     assert first["rows_read"] == 10
     assert first["rows_written"] == 0
@@ -60,7 +62,7 @@ def test_missing_parent_waits_and_then_loads(database, rows, counts):
     assert all(row["rejection_reason"].startswith("parent not found:") for row in waiting)
     second = run_job(database, clock=lambda: START + timedelta(minutes=4))
     assert second["rows_read"] == 0
-    attach_file(database, str(RAW / "clients.csv"), "clients", clock=lambda: START)
+    ingest_source(database, SourceName.CLIENTS_DB.value, clock=lambda: START)
     third = run_job(database, clock=lambda: START + timedelta(minutes=5))
     assert third["rows_written"] == 18
     assert counts()["collections"] == 10

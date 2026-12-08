@@ -12,15 +12,16 @@ PYTHONPATH=source python3 source/main.py
 
 The database file is `data/sqlite/lane.sqlite`.
 
-Attach the sample files in queue order. The person chooses the destination table:
+Attach a file, or ingest one of the four named origins. The factory picks the connector. The destination table is fixed per origin:
 
-1. `data/raw/clients.csv` as clients
-2. `data/raw/units.csv` as units
-3. `data/raw/collections.csv` as collections
-4. `data/raw/deliveries.parquet` as deliveries
-5. `data/raw/occurrences.json` as occurrences
+1. `clients_db` reads `data/sources/sqlite/clients.sqlite` into clients
+2. `collections_api` reads `data/sources/api/collections-api.json` into collections
+3. `deliveries_file` reads `data/sources/raw/deliveries.parquet` into deliveries
+4. `drivers_json` reads `data/sources/json/drivers.json` into occurrences
 
-Attaching a file is ingestion. It stores pending rows in `raw_intake` and writes one `ingestion` row in `run_log`.
+Units still come from **Attach file** (`data/sources/raw/units.csv`). Attach also stays as the path that lets the person pick the table.
+
+Ingestion stores pending rows in `raw_intake` and writes one `ingestion` row in `run_log`.
 
 Then run the pipeline. One pass validates, transforms, and loads eligible queue rows. Consolidation is the second load: it writes the daily output. Audit closes the execution, even when a stage fails. The one-minute clock stays outside this process. The menu command is one pass, not a scheduler.
 

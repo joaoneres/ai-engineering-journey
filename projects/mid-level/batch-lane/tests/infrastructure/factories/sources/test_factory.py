@@ -1,0 +1,51 @@
+"""Tests that the factory returns the four origin connectors."""
+
+import pytest
+
+from domain.enums import SourceName
+from domain.exceptions import FileRefusal
+from infrastructure.factories import source_connector
+
+
+def test_unknown_origin_is_refused():
+    with pytest.raises(FileRefusal):
+        source_connector("tickets")
+
+
+def test_collections_api_reads_json():
+    records = source_connector(SourceName.COLLECTIONS_API.value).read()
+    assert len(records) == 10
+    assert records[0]["collection_code"] == "COL-2401"
+
+
+def test_clients_db_reads_sqlite():
+    records = source_connector(SourceName.CLIENTS_DB.value).read()
+    assert len(records) == 8
+    assert records[0]["client_code"] == "CL-1001"
+
+
+def test_deliveries_file_reads_parquet():
+    records = source_connector(SourceName.DELIVERIES_FILE.value).read()
+    assert len(records) == 6
+    assert records[0]["delivery_id"] == "DEL-9001"
+
+
+def test_deliveries_file_reads_csv(tmp_path):
+    path = tmp_path / "deliveries.csv"
+    path.write_text(
+        "delivery_id,collection_code,region,status,promised_date,delivered_at,operation_date\n"
+        "DEL-1,COL-2401,North,delivered,2026-12-01,2026-12-01,2026-12-01\n"
+    )
+    records = source_connector(SourceName.DELIVERIES_FILE.value, str(path)).read()
+    assert records[0]["delivery_id"] == "DEL-1"
+
+
+def test_drivers_json_reads_occurrences():
+    records = source_connector(SourceName.DRIVERS_JSON.value).read()
+    assert len(records) == 6
+    assert records[0]["occurrence_id"] == "OCC-01"
+
+
+def test_missing_clients_db_is_refused(tmp_path):
+    with pytest.raises(FileRefusal):
+        source_connector(SourceName.CLIENTS_DB.value, str(tmp_path / "missing.sqlite")).read()

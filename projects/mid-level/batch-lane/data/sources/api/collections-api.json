@@ -1,0 +1,102 @@
+[
+  {
+    "collection_code": "COL-2401",
+    "client_code": "CL-1001",
+    "region": "North",
+    "owner": "Marina Costa",
+    "status": "collected",
+    "expected_deadline": "2026-12-01",
+    "actual_deadline": "2026-12-01",
+    "operation_date": "2026-12-01"
+  },
+  {
+    "collection_code": "COL-2402",
+    "client_code": "CL-1002",
+    "region": "Southeast",
+    "owner": "Bruno Alves",
+    "status": "delayed",
+    "expected_deadline": "2026-12-02",
+    "actual_deadline": "2026-12-04",
+    "operation_date": "2026-12-02"
+  },
+  {
+    "collection_code": "COL-2403",
+    "client_code": "CL-1003",
+    "region": "Northeast",
+    "owner": "Marina Costa",
+    "status": "in_transit",
+    "expected_deadline": "2026-12-03",
+    "actual_deadline": "",
+    "operation_date": "2026-12-03"
+  },
+  {
+    "collection_code": "COL-2404",
+    "client_code": "CL-1004",
+    "region": "South",
+    "owner": "Paulo Neri",
+    "status": "collected",
+    "expected_deadline": "2026-12-03",
+    "actual_deadline": "2026-12-03",
+    "operation_date": "2026-12-03"
+  },
+  {
+    "collection_code": "COL-2405",
+    "client_code": "CL-1005",
+    "region": "Central-West",
+    "owner": "Bruno Alves",
+    "status": "canceled",
+    "expected_deadline": "2026-12-04",
+    "actual_deadline": "",
+    "operation_date": "2026-12-04"
+  },
+  {
+    "collection_code": "COL-2406",
+    "client_code": "CL-1007",
+    "region": "Southeast",
+    "owner": "Paulo Neri",
+    "status": "collected",
+    "expected_deadline": "2026-12-04",
+    "actual_deadline": "2026-12-05",
+    "operation_date": "2026-12-04"
+  },
+  {
+    "collection_code": "COL-2407",
+    "client_code": "CL-1008",
+    "region": "Central-West",
+    "owner": "Marina Costa",
+    "status": "pending",
+    "expected_deadline": "2026-12-05",
+    "actual_deadline": "",
+    "operation_date": "2026-12-05"
+  },
+  {
+    "collection_code": "COL-2408",
+    "client_code": "CL-1001",
+    "region": "North",
+    "owner": "Bruno Alves",
+    "status": "collected",
+    "expected_deadline": "2026-12-05",
+    "actual_deadline": "2026-12-05",
+    "operation_date": "2026-12-05"
+  },
+  {
+    "collection_code": "COL-2409",
+    "client_code": "CL-1006",
+    "region": "Northeast",
+    "owner": "Paulo Neri",
+    "status": "delayed",
+    "expected_deadline": "2026-12-06",
+    "actual_deadline": "",
+    "operation_date": "2026-12-06"
+  },
+  {
+    "collection_code": "COL-2410",
+    "client_code": "CL-1004",
+    "region": "South",
+    "owner": "Marina Costa",
+    "status": "in_transit",
+    "expected_deadline": "2026-12-07",
+    "actual_deadline": "",
+    "operation_date": "2026-12-07"
+  }
+]
