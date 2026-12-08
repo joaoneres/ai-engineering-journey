@@ -1,5 +1,5 @@
 from application.use_cases.attach_file import attach_file
-from domain.catalog import DESTINATIONS
+from domain.services.catalog import DESTINATIONS
 from domain.enums import SourceFormat
 from interfaces.cli.fields import required_text
 from interfaces.cli.style import section

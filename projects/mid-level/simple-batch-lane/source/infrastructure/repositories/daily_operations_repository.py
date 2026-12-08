@@ -56,7 +56,7 @@ _INSERT = "INSERT INTO daily_operations ({0}) VALUES ({1})".format(
 )
 
 
-class SqliteDailyOperationsRepository:
+class DailyOperationsRepository:
     def __init__(self, manager):
         self._manager = manager
 

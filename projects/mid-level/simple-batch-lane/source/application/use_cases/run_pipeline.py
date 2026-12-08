@@ -2,8 +2,8 @@ from application.use_cases.build_consolidated import build_consolidated
 from application.use_cases.run_job import run_job
 from application.use_cases.stage_log import FAILED
 from application.use_cases.stage_log import record_stage
-from domain.clock import format_utc
-from domain.clock import utc_now
+from domain.services.clock import format_utc
+from domain.services.clock import utc_now
 from domain.enums import Stage
 
 

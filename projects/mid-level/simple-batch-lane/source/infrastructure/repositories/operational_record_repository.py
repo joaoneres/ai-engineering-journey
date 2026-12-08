@@ -1,8 +1,8 @@
-from domain.catalog import DESTINATIONS
+from domain.services.catalog import DESTINATIONS
 from infrastructure.databases.sqlite import TABLES
 
 
-class SqliteOperationalRecordRepository:
+class OperationalRecordRepository:
     def __init__(self, manager):
         self._manager = manager
 

@@ -14,7 +14,7 @@ INSERT INTO run_log (
 """
 
 
-class SqliteRunLogRepository:
+class RunLogRepository:
     def __init__(self, manager):
         self._manager = manager
 

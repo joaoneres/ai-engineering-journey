@@ -1,17 +1,17 @@
 from infrastructure.databases.sqlite import ConnectionManager
-from infrastructure.repositories.sqlite_daily_operations_repository import SqliteDailyOperationsRepository
-from infrastructure.repositories.sqlite_operational_record_repository import SqliteOperationalRecordRepository
-from infrastructure.repositories.sqlite_raw_intake_repository import SqliteRawIntakeRepository
-from infrastructure.repositories.sqlite_run_log_repository import SqliteRunLogRepository
+from infrastructure.repositories.daily_operations_repository import DailyOperationsRepository
+from infrastructure.repositories.operational_record_repository import OperationalRecordRepository
+from infrastructure.repositories.raw_intake_repository import RawIntakeRepository
+from infrastructure.repositories.run_log_repository import RunLogRepository
 
 
 class SqliteUnitOfWork:
     def __init__(self, database_path):
         self._manager = ConnectionManager(database_path)
-        self.raw_intake = SqliteRawIntakeRepository(self._manager)
-        self.records = SqliteOperationalRecordRepository(self._manager)
-        self.daily_operations = SqliteDailyOperationsRepository(self._manager)
-        self.run_log = SqliteRunLogRepository(self._manager)
+        self.raw_intake = RawIntakeRepository(self._manager)
+        self.records = OperationalRecordRepository(self._manager)
+        self.daily_operations = DailyOperationsRepository(self._manager)
+        self.run_log = RunLogRepository(self._manager)
 
     def __enter__(self):
         self._manager.initialize()

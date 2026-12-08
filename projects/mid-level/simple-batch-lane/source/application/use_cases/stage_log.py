@@ -1,4 +1,4 @@
-from domain.clock import duration_ms
+from domain.services.clock import duration_ms
 from domain.enums import RunStatus
 from application.runtime import open_unit_of_work
 

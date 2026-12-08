@@ -2,8 +2,8 @@ import json
 from datetime import timedelta
 from pathlib import Path
 
-from domain.catalog import DESTINATIONS
-from domain.clock import format_utc, utc_now
+from domain.services.catalog import DESTINATIONS
+from domain.services.clock import format_utc, utc_now
 from domain.enums import SourceFormat
 from domain.exceptions import FileRefusal
 from infrastructure.files.read_records import read_records

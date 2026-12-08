@@ -1,4 +1,4 @@
-from domain.catalog import DESTINATIONS
+from domain.services.catalog import DESTINATIONS
 
 _ORDER = """
 ORDER BY CASE target_table
@@ -35,7 +35,7 @@ INSERT INTO raw_intake (
 """
 
 
-class SqliteRawIntakeRepository:
+class RawIntakeRepository:
     def __init__(self, manager):
         self._manager = manager
 

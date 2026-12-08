@@ -1,11 +1,11 @@
-from .sqlite_daily_operations_repository import SqliteDailyOperationsRepository
-from .sqlite_operational_record_repository import SqliteOperationalRecordRepository
-from .sqlite_raw_intake_repository import SqliteRawIntakeRepository
-from .sqlite_run_log_repository import SqliteRunLogRepository
+from .daily_operations_repository import DailyOperationsRepository
+from .operational_record_repository import OperationalRecordRepository
+from .raw_intake_repository import RawIntakeRepository
+from .run_log_repository import RunLogRepository
 
 __all__ = [
-    "SqliteDailyOperationsRepository",
-    "SqliteOperationalRecordRepository",
-    "SqliteRawIntakeRepository",
-    "SqliteRunLogRepository",
+    "DailyOperationsRepository",
+    "OperationalRecordRepository",
+    "RawIntakeRepository",
+    "RunLogRepository",
 ]

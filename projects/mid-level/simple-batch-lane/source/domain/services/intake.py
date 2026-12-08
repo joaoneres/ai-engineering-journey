@@ -2,8 +2,8 @@ import json
 from datetime import datetime, timedelta, timezone
 from enum import Enum
 
-from domain.catalog import DESTINATIONS, SPEC
-from domain.clock import format_utc
+from domain.services.catalog import DESTINATIONS, SPEC
+from domain.services.clock import format_utc
 from domain.entities.operational_record import build_record
 from domain.enums.parse_enum import parse_enum
 from domain.exceptions import BusinessRuleError
