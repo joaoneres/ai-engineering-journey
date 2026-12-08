@@ -9,6 +9,8 @@ MIGRATIONS = (
     "003_deliveries.sql",
     "004_occurrences.sql",
     "005_raw_intake.sql",
+    "006_raw_intake_queue.sql",
+    "007_run_log.sql",
 )
 
 # Lookups use the business code. Foreign keys use the integer id.
@@ -18,6 +20,7 @@ TABLES = {
     "deliveries": "delivery_id",
     "occurrences": "occurrence_id",
     "raw_intake": "id",
+    "run_log": "id",
 }
 
 
@@ -26,10 +29,38 @@ def migrations_directory():
     return project_root / "support" / "migrations" / "versions"
 
 
+def default_database_path():
+    return migrations_directory().parents[2] / "data" / "sqlite" / "lane.sqlite"
+
+
+def _statements(script):
+    statements = []
+    for part in script.split(";"):
+        statement = part.strip()
+        if statement:
+            statements.append(statement)
+    return statements
+
+
 def apply_schema(connection):
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY)"
+    )
+    applied = {
+        row[0]
+        for row in connection.execute("SELECT name FROM schema_migrations")
+    }
     directory = migrations_directory()
     for name in MIGRATIONS:
-        connection.executescript((directory / name).read_text())
+        if name in applied:
+            continue
+        for statement in _statements((directory / name).read_text()):
+            connection.execute(statement)
+        connection.execute(
+            "INSERT INTO schema_migrations (name) VALUES (?)",
+            [name],
+        )
+        connection.commit()
 
 
 class ConnectionManager:
@@ -41,6 +72,7 @@ class ConnectionManager:
 
     def connect(self):
         if self._connection is None:
+            Path(self.database_path).parent.mkdir(parents=True, exist_ok=True)
             self._connection = sqlite3.connect(self.database_path)
             self._connection.row_factory = sqlite3.Row
             self._connection.execute("PRAGMA foreign_keys = ON")
@@ -51,6 +83,18 @@ class ConnectionManager:
         if parameters is None:
             return self._connection.execute(statement)
         return self._connection.execute(statement, parameters)
+
+    def query(self, statement, parameters=None):
+        cursor = self.execute(statement, parameters)
+        return [dict(row) for row in cursor.fetchall()]
+
+    def commit(self):
+        self.connect()
+        self._connection.commit()
+
+    def rollback(self):
+        if self._connection is not None:
+            self._connection.rollback()
 
     def close(self):
         if self._connection is not None:

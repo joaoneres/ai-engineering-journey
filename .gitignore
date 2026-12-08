@@ -2,4 +2,5 @@
 docs/
 .docs/
 quest/*/local/
+projects/mid-level/simple-batch-lane/data/sqlite/*.sqlite
 

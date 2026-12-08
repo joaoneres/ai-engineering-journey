@@ -1,0 +1,90 @@
+from questionary import Separator
+
+from domain.exceptions import FileRefusal
+from domain.exceptions import ValidationError
+from infrastructure.databases.sqlite import default_database_path
+from interfaces.cli.clients import get_client
+from interfaces.cli.clients import list_clients
+from interfaces.cli.collections import get_collection
+from interfaces.cli.collections import list_collections
+from interfaces.cli.deliveries import get_delivery
+from interfaces.cli.deliveries import list_deliveries
+from interfaces.cli.intake import attach_file
+from interfaces.cli.intake import get_intake
+from interfaces.cli.intake import list_intake
+from interfaces.cli.intake import run_pass
+from interfaces.cli.occurrences import get_occurrence
+from interfaces.cli.occurrences import list_occurrences
+from interfaces.cli.runs import get_run
+from interfaces.cli.runs import list_runs
+from interfaces.cli.style import error
+from interfaces.cli.style import section
+from interfaces.cli.style import select
+from interfaces.cli.style import separator
+from interfaces.cli.style import success
+from interfaces.cli.style import warning
+
+_EXIT = "Exit"
+_MENU = [
+    Separator("Intake"),
+    ("Attach file", attach_file.run),
+    ("Run one pass", run_pass.run),
+    ("List intake rows", list_intake.run),
+    ("Get intake row", get_intake.run),
+    Separator("Clients"),
+    ("List clients", list_clients.run),
+    ("Get client", get_client.run),
+    Separator("Collections"),
+    ("List collections", list_collections.run),
+    ("Get collection", get_collection.run),
+    Separator("Deliveries"),
+    ("List deliveries", list_deliveries.run),
+    ("Get delivery", get_delivery.run),
+    Separator("Occurrences"),
+    ("List occurrences", list_occurrences.run),
+    ("Get occurrence", get_occurrence.run),
+    Separator("Runs"),
+    ("Run log", list_runs.run),
+    ("Get run", get_run.run),
+    Separator(),
+    (_EXIT, None),
+]
+
+
+def run(database_path=None):
+    if database_path is None:
+        database_path = str(default_database_path())
+    labels = [_choice(item) for item in _MENU]
+    handlers = {
+        label: action
+        for item in _MENU
+        if isinstance(item, tuple)
+        for label, action in [item]
+    }
+    while True:
+        separator()
+        section("Simple Batch Lane")
+        try:
+            choice = select("What do you want to do?", labels)
+        except KeyboardInterrupt:
+            success("Goodbye.")
+            return
+        if choice is None or choice == _EXIT:
+            success("Goodbye.")
+            return
+        action = handlers[choice]
+        separator()
+        try:
+            action(database_path)
+        except KeyboardInterrupt:
+            warning("Operation cancelled.")
+        except (ValidationError, FileRefusal) as caught:
+            error(str(caught))
+        except Exception as caught:
+            error(str(caught))
+
+
+def _choice(item):
+    if isinstance(item, tuple):
+        return item[0]
+    return item

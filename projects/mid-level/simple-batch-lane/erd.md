@@ -23,6 +23,9 @@ erDiagram
         TEXT status
         TEXT rejection_reason
         TEXT processed_at
+        TEXT target_table
+        INTEGER attempt_count
+        TEXT next_eligible_at
     }
 
     clients {
@@ -83,4 +86,6 @@ erDiagram
 
 `|o` is the optional marker. `deliveries |o--o{ occurrences` uses it because `occurrences.delivery_id` may be empty.
 
-`||--o|` means one intake row becomes zero or one relational row. `raw_intake` feeds `clients`, `collections`, `deliveries`, and `occurrences`. Those four lines are the pipeline. They are not foreign keys. A row stays in `raw_intake` until every required column is present and valid. A rejected row keeps `rejection_reason`, and the batch continues.
+`||--o|` means one intake row becomes zero or one relational row. `raw_intake` feeds `clients`, `collections`, `deliveries`, and `occurrences`. Those four lines are the pipeline. They are not foreign keys. `target_table` says which table receives the row. A missing parent keeps the row pending. A rejected row keeps `rejection_reason`.
+
+`run_log` is one row per job pass. It stores `rows_read`, `rows_written`, `rows_rejected`, `started_at`, `finished_at`, and `execution_version`. It has no foreign key.

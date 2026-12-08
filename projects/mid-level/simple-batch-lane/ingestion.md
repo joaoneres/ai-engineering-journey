@@ -1,48 +1,33 @@
 # Ingestion flow
 
-Planned path from `data/raw/` into SQLite. Readers live under `source/`. The loader calls `source/infrastructure/databases/sqlite.py`. The first pass inserts rows and leaves missing child references null. Inserting a file does not start processing. Every 1 minute a job places pending raw-intake rows on a queue, newest first, and the queue feeds validation. A failed row waits out a retry delay before it can be queued again: 5 minutes multiplied by the failure attempt number.
+`attach` reads one file into `raw_intake` and stops. The person passes the destination table. The extension sets `source_format`. `run` is one queue pass. The one-minute clock stays outside this process.
 
 ```mermaid
 flowchart TD
-    collectionsCsv["collections.csv"]
-    clientsCsv["clients.csv"]
-    occurrencesJson["occurrences.json"]
-    deliveriesCsv["deliveries.csv"]
-    deliveriesParquet["deliveries.parquet"]
-
-    reader["Read: parse CSV, JSON, and Parquet into one record shape"]
-    pending["raw_intake: row waits as pending"]
-    validate["Validate: required fields, types, and referential integrity"]
-    load["Load phase 1: sqlite.py inserts rows; missing child references stay null"]
-    clients["clients"]
+    attach["attach: file plus destination table"]
+    pending["raw_intake: pending, attempt 0"]
+    run["run: one pass over eligible pending rows"]
+    clients["clients, newest ingested_at first"]
     collections["collections"]
     deliveries["deliveries"]
     occurrences["occurrences"]
-    schedule["Every 1 minute: process the queue, newest rows first"]
-    queue["Queue: age priority, newly inserted rows first"]
-    backoff["Backoff: 5 minutes times the attempt number"]
-    rejected["rejected: row and the failure reason"]
-    log["Log: counts of processed, failed, and skipped records"]
+    valid["valid: parent id stored, reason cleared"]
+    waiting["pending: parent missing, wait 5 minutes times the attempt"]
+    rejected["rejected: bad field, bad type, or duplicate code"]
+    log["run_log: read, written, rejected"]
 
-    collectionsCsv --> reader
-    clientsCsv --> reader
-    occurrencesJson --> reader
-    deliveriesCsv --> reader
-    deliveriesParquet --> reader
-    reader --> pending
-    pending -.-> schedule
-    schedule --> queue
-    queue --> validate
-    validate --> load
-    validate --> rejected
-    rejected --> backoff
-    backoff -.-> pending
-    load --> clients
+    attach --> pending
+    pending --> run
+    run --> clients
     clients --> collections
     collections --> deliveries
     deliveries --> occurrences
-    occurrences --> log
+    occurrences --> valid
+    occurrences --> waiting
+    occurrences --> rejected
+    valid --> log
+    waiting --> log
     rejected --> log
 ```
 
-Raw files are `data/raw/collections.csv`, `data/raw/clients.csv`, `data/raw/occurrences.json`, `data/raw/deliveries.csv`, and `data/raw/deliveries.parquet`. Deliveries arrive as both CSV and Parquet. Validation checks that a collection's `client_code` exists on a client, then the same kind of check for deliveries and occurrences. A row that fails goes to `rejected` with the reason, and the batch continues. Pending rows are processed only on the 1-minute schedule, through the queue, newest first. There is no trigger when a file is inserted. A failed row is not retried at once. The wait is 5 minutes times the attempt number: 5, then 10, and the tenth failure waits 50 minutes. Then the one-minute job may queue it again. The log counts processed, failed, and skipped records.
+Eligible means `status` is `pending` and `next_eligible_at` is empty or already past. Inside a pass the groups run in this order: clients, collections, deliveries, occurrences. Inside a group, the newest `ingested_at` goes first. A row that stays pending is counted in `rows_read` and left out of `rows_written` and `rows_rejected`. `execution_version` is that pass's `started_at`.
