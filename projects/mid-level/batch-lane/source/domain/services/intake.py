@@ -12,6 +12,13 @@ from domain.exceptions import ValidationError
 
 
 def accept(records, row):
+    """Validate a raw row and build the operational record."""
+    target, values = validate(records, row)
+    return transform(target, values)
+
+
+def validate(records, row):
+    """Accept, reject, or wait. This does not build or store the record."""
     target = row["target_table"]
     if target not in DESTINATIONS:
         raise ValidationError("invalid type: target_table")
@@ -38,6 +45,11 @@ def accept(records, row):
         values[parent.child_column] = found
     if missing:
         raise ParentNotReady("parent not found: {0}".format(", ".join(missing)))
+    return target, values
+
+
+def transform(target, values):
+    """Build the operational record from values that already passed validation."""
     return build_record(target, values)
 
 

@@ -29,5 +29,5 @@ def test_sync_runs_every_pending_row_before_its_wait_elapses(database, rows, cou
     assert result["rows_written"] == 2
     assert result["rows_rejected"] == 0
     log = rows("SELECT stage FROM run_log ORDER BY id DESC")[0]
-    assert log["stage"] == "sync"
+    assert log["stage"] == "load"
     assert counts()["collections"] == 1

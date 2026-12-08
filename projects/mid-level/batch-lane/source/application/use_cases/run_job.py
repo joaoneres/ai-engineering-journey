@@ -8,8 +8,9 @@ from domain.enums import Stage
 from domain.exceptions import BusinessRuleError
 from domain.exceptions import ParentNotReady
 from domain.exceptions import ValidationError
-from domain.services.intake import accept
 from domain.services.intake import schedule_retry
+from domain.services.intake import transform
+from domain.services.intake import validate
 from application.runtime import open_unit_of_work
 from application.use_cases.stage_log import SUCCEEDED
 from application.use_cases.stage_log import insert_stage
@@ -60,10 +61,8 @@ def run_job(database_path, clock=None, execution_version=None, stage=None, pendi
         finished_at = format_utc(clock())
         if rows_read != rows_written + rows_rejected + rows_pending:
             raise RuntimeError("run counts do not balance")
-        insert_stage(
-            unit_of_work.run_log,
-            stage,
-            SUCCEEDED,
+        _audit(
+            unit_of_work,
             version,
             started_at,
             finished_at,
@@ -134,7 +133,7 @@ def _place_at_group_front(work, index, child):
 
 def _apply_row(unit_of_work, row, now):
     try:
-        record = accept(unit_of_work.records, row)
+        target, values = validate(unit_of_work.records, row)
     except ParentNotReady as error:
         attempt, eligible_at = schedule_retry(now, row["attempt_count"])
         unit_of_work.raw_intake.mark_waiting(row["id"], str(error), attempt, eligible_at)
@@ -142,6 +141,34 @@ def _apply_row(unit_of_work, row, now):
     except (ValidationError, BusinessRuleError) as error:
         unit_of_work.raw_intake.mark_rejected(row["id"], str(error))
         return "rejected"
+    record = transform(target, values)
+    _load(unit_of_work, row, record, now)
+    return "written"
+
+
+def _load(unit_of_work, row, record, now):
+    """Store one transformed record and mark its intake row valid."""
     unit_of_work.records.insert(record.table, record.values)
     unit_of_work.raw_intake.mark_valid(row["id"], format_utc(now))
-    return "written"
+
+
+def _audit(unit_of_work, version, started_at, finished_at, rows_read, rows_written, rows_rejected):
+    """Record validation, transformation, and load. Each keeps its own counts."""
+    accepted = rows_written
+    _insert(unit_of_work, Stage.VALIDATION, version, started_at, finished_at, rows_read, accepted, rows_rejected)
+    _insert(unit_of_work, Stage.TRANSFORMATION, version, started_at, finished_at, accepted, accepted, 0)
+    _insert(unit_of_work, Stage.LOAD, version, started_at, finished_at, accepted, accepted, 0)
+
+
+def _insert(unit_of_work, stage, version, started_at, finished_at, rows_read, rows_written, rows_rejected):
+    insert_stage(
+        unit_of_work.run_log,
+        stage,
+        SUCCEEDED,
+        version,
+        started_at,
+        finished_at,
+        rows_read,
+        rows_written,
+        rows_rejected,
+    )

@@ -28,7 +28,7 @@ def test_pipeline_runs_the_queue_pass_and_then_consolidates(database, rows, outp
     logs = rows(
         "SELECT stage, status, execution_version, rows_rejected, duration_ms FROM run_log ORDER BY id"
     )
-    assert [row["stage"] for row in logs] == ["queue_pass", "consolidated"]
+    assert [row["stage"] for row in logs] == ["validation", "transformation", "load", "consolidated"]
     assert all(row["status"] == "succeeded" for row in logs)
     assert all(row["execution_version"] == result["execution_version"] for row in logs)
     assert all(row["duration_ms"] >= 0 for row in logs)

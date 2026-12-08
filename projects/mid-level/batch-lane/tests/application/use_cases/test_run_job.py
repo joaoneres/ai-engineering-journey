@@ -39,8 +39,8 @@ def test_sample_files_load_in_one_pass(database, rows, counts):
     assert all(row["status"] == "valid" for row in intake)
     assert all(row["rejection_reason"] is None for row in intake)
     assert all(row["next_eligible_at"] is None for row in intake)
-    log = rows("SELECT * FROM run_log")
-    assert len(log) == 1
+    log = rows("SELECT stage, rows_read FROM run_log ORDER BY id")
+    assert [row["stage"] for row in log] == ["validation", "transformation", "load"]
     assert log[0]["rows_read"] == result["rows_read"]
 
 
@@ -209,9 +209,9 @@ def test_occurrence_without_delivery_can_be_valid(database, rows, tmp_path):
 
 
 def test_empty_queue_still_writes_a_log(database, rows):
-    """An empty queue still writes one run-log row."""
+    """An empty queue still writes one run-log row per stage."""
     result = run_job(database, clock=lambda: START)
     assert result["rows_read"] == 0
     assert result["rows_written"] == 0
     assert result["rows_rejected"] == 0
-    assert len(rows("SELECT id FROM run_log")) == 1
+    assert len(rows("SELECT id FROM run_log")) == 3
