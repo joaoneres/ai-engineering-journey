@@ -1,3 +1,5 @@
+"""Interactive menu. Each label calls one use case and leaves the rules there."""
+
 from questionary import Separator
 
 from domain.exceptions import DomainError
@@ -11,6 +13,7 @@ from interfaces.cli.consolidated import list_operations
 from interfaces.cli.deliveries import get_delivery
 from interfaces.cli.deliveries import list_deliveries
 from interfaces.cli.intake import attach_file
+from interfaces.cli.intake import enqueue_pass
 from interfaces.cli.intake import get_intake
 from interfaces.cli.intake import list_intake
 from interfaces.cli.intake import run_pass
@@ -37,6 +40,7 @@ _MENU = [
     Separator("Intake"),
     ("Attach file", attach_file.run),
     ("Run one pass", run_pass.run),
+    ("Enqueue one pass", enqueue_pass.run),
     ("List intake rows", list_intake.run),
     ("Get intake row", get_intake.run),
     Separator("Clients"),
@@ -66,6 +70,7 @@ _MENU = [
 
 
 def run(database_path=None):
+    """Show the menu until the operator exits. The synchronous pass stays available."""
     if database_path is None:
         database_path = str(default_database_path())
     labels = [_choice(item) for item in _MENU]
@@ -99,6 +104,7 @@ def run(database_path=None):
 
 
 def _choice(item):
+    """Label of a menu row. A separator is shown as its own title."""
     if isinstance(item, tuple):
         return item[0]
     return item

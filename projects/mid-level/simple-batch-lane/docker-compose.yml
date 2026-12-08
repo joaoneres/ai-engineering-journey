@@ -1,0 +1,52 @@
+# Local lane: Redis, one RQ worker, the dashboard, and a one-minute scheduler.
+# Containers talk to Redis on 6379. Only the high host ports are published.
+services:
+  redis:
+    image: redis:7-alpine
+    # 256mb cap for this single Redis process. RQ has no per-queue memory limit.
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "16379:6379"
+
+  worker:
+    build: .
+    command: ["rq", "worker", "lane", "--url", "redis://redis:6379/0"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      PYTHONPATH: /app/source
+    # SQLite for the worker lives on the named volume, not in the image.
+    volumes:
+      - lane-data:/app/data
+    depends_on:
+      - redis
+
+  dashboard:
+    build: .
+    command:
+      - rq-dashboard
+      - --redis-url
+      - redis://redis:6379/0
+      - --bind
+      - 0.0.0.0
+      - --port
+      - "9181"
+    # rq-dashboard listens on 9181 inside the network and 19181 on the host.
+    ports:
+      - "19181:9181"
+    depends_on:
+      - redis
+
+  scheduler:
+    # Enqueues one intake pass each minute. It does not run the pass itself.
+    build: .
+    command: ["python3", "-m", "infrastructure.queue.schedule"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      PYTHONPATH: /app/source
+    volumes:
+      - lane-data:/app/data
+    depends_on:
+      - redis
+
+volumes:
+  lane-data:
