@@ -129,7 +129,7 @@
 <body>
   <main>
     <h1>FilaFácil simple-batch-lane — delivery index</h1>
-    <p>Local batch pipeline for FilaFácil Logística. Four daily sources become one consolidated model, in raw, processed, and consolidated layers. Nothing below is built yet.</p>
+    <p>Local batch pipeline for FilaFácil Logística. Four daily sources become one consolidated model, in raw, processed, and consolidated layers. The table below is the delivery status.</p>
     <div class="table-wrap">
       <table>
         <thead>
@@ -144,109 +144,109 @@
           <tr>
             <td>CSV collections</td>
             <td>Simulated daily pickups: collection and client codes, region, owner, status, expected and actual deadlines, operation date.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority high">High</span></td>
           </tr>
           <tr>
             <td>JSON occurrences</td>
             <td>Simulated incidents: type, description, related collection or delivery, record date, owner, resolution status.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority high">High</span></td>
           </tr>
           <tr>
             <td>Parquet deliveries</td>
             <td>Simulated completed deliveries: delivery id, region, completion date, original deadline, final status, late flag, client, unit served.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority high">High</span></td>
           </tr>
           <tr>
             <td>Clients and units table</td>
             <td>Relational register of clients and units, with region and unique id. Used to enrich operations and as the final load target.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority high">High</span></td>
           </tr>
           <tr>
             <td>Raw, processed, and consolidated layers</td>
             <td>Folder layout so each stage has one job. Raw data is stored before any transform.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority high">High</span></td>
           </tr>
           <tr>
             <td>Ingestion and validation</td>
             <td>Read CSV, JSON, Parquet, and the relational table. Check that each source exists and has the expected format before processing.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority high">High</span></td>
           </tr>
           <tr>
             <td>Field normalization</td>
             <td>Standardize field names, dates, statuses, regions, and identifiers before any join or aggregation.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority high">High</span></td>
           </tr>
           <tr>
             <td>Filters and cleaning</td>
             <td>Drop invalid, incomplete, or off-pattern rows before joins and aggregations. Every drop is counted, never silent.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority high">High</span></td>
           </tr>
           <tr>
             <td>Joins</td>
             <td>Link collections, deliveries, and occurrences to clients and units on already normalized fields.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority high">High</span></td>
           </tr>
           <tr>
             <td>Operational aggregations</td>
             <td>Totals by date, region, status, and client: collections, late items, completed deliveries, and occurrences by region.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority high">High</span></td>
           </tr>
           <tr>
             <td>Daily performance metrics</td>
             <td>Simple figures that answer basic questions about that day's logistics performance.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority medium">Medium</span></td>
           </tr>
           <tr>
             <td>Consolidated model</td>
             <td>One model that holds the cleaned operations, the client enrichment, and the aggregates.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority high">High</span></td>
           </tr>
           <tr>
             <td>Load</td>
             <td>Write treated data to final files and to the relational table.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority medium">Medium</span></td>
           </tr>
           <tr>
             <td>Date partitioning</td>
             <td>Organize outputs by operation date.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority medium">Medium</span></td>
           </tr>
           <tr>
             <td>Execution version</td>
             <td>Record which run produced each output.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority medium">Medium</span></td>
           </tr>
           <tr>
             <td>Orchestration</td>
             <td>Run stages in order, with explicit dependencies and retries that do not hide a permanent failure.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority high">High</span></td>
           </tr>
           <tr>
             <td>Execution logs</td>
             <td>Log start, end, duration per stage, status, and rows read, dropped, and written.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority medium">Medium</span></td>
           </tr>
           <tr>
             <td>README and remote delivery</td>
             <td>Document how to run the pipeline, then a final commit and push.</td>
-            <td>Not started</td>
+            <td>Done</td>
             <td><span class="priority low">Low</span></td>
           </tr>
         </tbody>
@@ -754,6 +754,106 @@
         <span class="decision-label">Decision 100</span>
         <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
         <span>Each rate is written with four decimal places. Running the command again replaces daily_performance.csv along with the other files for that date.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 101</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The daily detail is also loaded into a table named daily_operations. The CSV files stay.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 102</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>daily_operations columns match daily_operations.csv: record_type, code, collection_code, client_code, client_name, unit_code, region, status, operation_date, and execution_version.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 103</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Running the command again deletes the rows for the dates it writes and inserts them again. A date that this run did not produce stays.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 104</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>rows_written stays the detail line count. The table insert is not counted a second time.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 105</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>With no valid detail rows, daily_operations receives nothing. Totals, status, and performance stay files only.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 106</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The opening line no longer says that nothing is built. It says the table below is the delivery status.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 107</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>CSV collections, JSON occurrences, Parquet deliveries, clients and units, the three layers, ingestion and validation, normalization, filters, joins, aggregations, metrics, the consolidated model, load, date partitioning, execution version, orchestration, and execution logs are Done.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 108</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>README and remote delivery stays In progress. The README exists, and the closing remote delivery of the case is still ahead.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 109</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The status column uses only Done and In progress.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 110</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>This change updates only the index. Pipeline behavior stays as already decided.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 111</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The README explains the run in this order: install requirements.txt, open the menu, attach the five data/raw files in queue order, and run the pipeline.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 112</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The README names the output: data/consolidated/YYYY-MM-DD/ with the four CSV files, and the daily_operations table in data/sqlite/lane.sqlite.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 113</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The README records the test command: PYTHONPATH=source python3 -m unittest discover -s tests.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 114</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The one-minute clock stays outside the process. The menu command is one pass, not a scheduler.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 115</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>This change updates the README. README and remote delivery stays In progress until the commit and push.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 116</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>One commit covers the daily_operations table, the index statuses, and the README.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 117</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The commit message follows the repository style: feat, in Portuguese, and it says why the delivery closes.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 118</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>In that same commit, README and remote delivery becomes Done.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 119</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The lane.sqlite database and the generated CSV files stay out of the commit.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 120</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The push goes to origin/main.</span>
       </li>
     </ol>
   </main>

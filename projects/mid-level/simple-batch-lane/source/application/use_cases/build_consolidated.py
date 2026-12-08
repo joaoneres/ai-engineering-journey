@@ -111,7 +111,7 @@ def build_consolidated(database_path, output_directory, clock=None, execution_ve
         )
         dates = []
         if detail:
-            dates = _write_dates(Path(output_directory), detail, version)
+            dates = _write_dates(manager, Path(output_directory), detail, version)
         finished_at = format_utc(clock())
         written = len(detail)
         insert_stage(
@@ -191,7 +191,7 @@ def _line(record_type, code, collection_code, source, status, version):
     }
 
 
-def _write_dates(output_directory, detail, version):
+def _write_dates(manager, output_directory, detail, version):
     by_date = {}
     for row in detail:
         by_date.setdefault(row["operation_date"], []).append(row)
@@ -204,7 +204,17 @@ def _write_dates(output_directory, detail, version):
         _write_csv(folder / "daily_totals.csv", TOTAL_COLUMNS, _totals(rows, version))
         _write_csv(folder / "daily_status.csv", STATUS_COLUMNS, _status_totals(rows, version))
         _write_csv(folder / "daily_performance.csv", PERFORMANCE_COLUMNS, _performance(rows, version))
+        _replace_date(manager, day, rows)
     return dates
+
+
+def _replace_date(manager, day, rows):
+    manager.execute("DELETE FROM daily_operations WHERE operation_date = ?", [day])
+    columns = ", ".join(DETAIL_COLUMNS)
+    placeholders = ", ".join(["?"] * len(DETAIL_COLUMNS))
+    statement = "INSERT INTO daily_operations ({0}) VALUES ({1})".format(columns, placeholders)
+    for row in rows:
+        manager.execute(statement, [row[column] for column in DETAIL_COLUMNS])
 
 
 def _totals(rows, version):

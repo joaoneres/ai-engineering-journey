@@ -31,6 +31,7 @@ class ConsolidatedTest(unittest.TestCase):
         self.assertEqual(result["rows_rejected"], 0)
         self.assertEqual(result["dates"], [])
         self.assertFalse(self.output.exists())
+        self.assertEqual(self._rows("SELECT id FROM daily_operations"), [])
         log = self._rows("SELECT rows_read, rows_written, rows_rejected FROM run_log")
         self.assertEqual(log, [{"rows_read": 0, "rows_written": 0, "rows_rejected": 0}])
 
@@ -77,6 +78,19 @@ class ConsolidatedTest(unittest.TestCase):
         self.assertEqual(performance[0]["deliveries"], "1")
         self.assertEqual(performance[0]["late_rate"], "1.0000")
         self.assertEqual(performance[0]["completion_rate"], "1.0000")
+        stored = self._rows(
+            "SELECT record_type, code, unit_code, execution_version FROM daily_operations ORDER BY id"
+        )
+        self.assertEqual(
+            [(row["record_type"], row["code"], row["unit_code"]) for row in stored],
+            [
+                ("collection", "COL-1", ""),
+                ("collection", "COL-2", ""),
+                ("delivery", "DEL-1", "Manaus Hub"),
+                ("occurrence", "OCC-1", ""),
+            ],
+        )
+        self.assertTrue(all(row["execution_version"] == result["execution_version"] for row in stored))
 
     def test_running_again_replaces_the_date_files(self):
         self._load_fixture()
@@ -92,6 +106,23 @@ class ConsolidatedTest(unittest.TestCase):
         self.assertTrue(all(row["execution_version"] == later["execution_version"] for row in detail))
         self.assertTrue(all(row["execution_version"] == later["execution_version"] for row in status))
         self.assertTrue(all(row["execution_version"] == later["execution_version"] for row in performance))
+        self._rows_write(
+            "INSERT INTO daily_operations (record_type, code, collection_code, client_code, client_name, unit_code, region, status, operation_date, execution_version) VALUES ('collection', 'OLD', 'OLD', 'CL-9', 'Old', '', 'South', 'pending', '2026-11-01', 'kept')"
+        )
+        kept = build_consolidated(
+            self.database,
+            str(self.output),
+            clock=lambda: START + timedelta(minutes=10),
+        )
+        stored = self._rows(
+            "SELECT operation_date, execution_version FROM daily_operations ORDER BY operation_date, id"
+        )
+        november = [row for row in stored if row["operation_date"] == "2026-11-01"]
+        december = [row for row in stored if row["operation_date"] == "2026-12-01"]
+        self.assertEqual(november, [{"operation_date": "2026-11-01", "execution_version": "kept"}])
+        self.assertEqual(len(december), 4)
+        self.assertTrue(all(row["execution_version"] == kept["execution_version"] for row in december))
+        self.assertEqual(kept["rows_written"], 4)
 
     def test_sample_files_file_a_delivery_under_the_collection_date(self):
         for name, table in (
@@ -113,6 +144,7 @@ class ConsolidatedTest(unittest.TestCase):
         delivery = next(row for row in detail if row["code"] == "DEL-9001")
         self.assertEqual(delivery["unit_code"], "Manaus Hub")
         self.assertEqual(delivery["operation_date"], collection["operation_date"])
+        self.assertEqual(len(self._rows("SELECT id FROM daily_operations")), 22)
         self.assertNotEqual(collection["operation_date"], "2026-12-02")
         self.assertEqual(delivery["region"], collection["region"])
 
@@ -184,6 +216,14 @@ class ConsolidatedTest(unittest.TestCase):
         manager = ConnectionManager(self.database)
         try:
             return manager.query(statement)
+        finally:
+            manager.close()
+
+    def _rows_write(self, statement):
+        manager = ConnectionManager(self.database)
+        try:
+            manager.execute(statement)
+            manager.commit()
         finally:
             manager.close()
 

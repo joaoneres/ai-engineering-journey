@@ -98,3 +98,5 @@ erDiagram
 `||--o|` means one intake row becomes zero or one relational row. `raw_intake` feeds `clients`, `units`, `collections`, `deliveries`, and `occurrences`. Those four lines are the pipeline. They are not foreign keys. `target_table` says which table receives the row. A missing parent keeps the row pending. A rejected row keeps `rejection_reason`.
 
 `run_log` is one row per job pass. It stores `rows_read`, `rows_written`, `rows_rejected`, `started_at`, `finished_at`, and `execution_version`. It has no foreign key.
+
+`daily_operations` stores the same detail lines as `daily_operations.csv`. It has no foreign key. A later run replaces the rows of the dates it writes and leaves the other dates in place.
