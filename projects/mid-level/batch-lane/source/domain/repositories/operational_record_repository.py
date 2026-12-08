@@ -1,0 +1,12 @@
+from typing import Protocol
+
+
+class OperationalRecordRepository(Protocol):
+    def find_id(self, table, code):
+        ...
+
+    def insert(self, table, values):
+        ...
+
+    def list_all(self, table):
+        ...

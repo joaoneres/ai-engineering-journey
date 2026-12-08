@@ -1,0 +1,128 @@
+from domain.services.catalog import DESTINATIONS
+
+_ORDER = """
+ORDER BY CASE target_table
+    WHEN 'clients' THEN 0
+    WHEN 'units' THEN 1
+    WHEN 'collections' THEN 2
+    WHEN 'deliveries' THEN 3
+    WHEN 'occurrences' THEN 4
+    ELSE 5
+END,
+ingested_at DESC
+"""
+_ELIGIBLE = """
+SELECT *
+FROM raw_intake
+WHERE status = 'pending'
+  AND (next_eligible_at IS NULL OR next_eligible_at <= ?)
+""" + _ORDER
+_PENDING = """
+SELECT *
+FROM raw_intake
+WHERE status = 'pending'
+""" + _ORDER
+_INSERT = """
+INSERT INTO raw_intake (
+    source_file,
+    source_format,
+    raw_payload,
+    ingested_at,
+    status,
+    target_table,
+    attempt_count
+) VALUES (?, ?, ?, ?, 'pending', ?, 0)
+"""
+
+
+class RawIntakeRepository:
+    def __init__(self, manager):
+        self._manager = manager
+
+    def add_pending(self, records):
+        for record in records:
+            self._manager.execute(
+                _INSERT,
+                [
+                    record["source_file"],
+                    record["source_format"],
+                    record["raw_payload"],
+                    record["ingested_at"],
+                    record["target_table"],
+                ],
+            )
+
+    def count_valid(self):
+        rows = self._manager.query(
+            "SELECT COUNT(*) AS total FROM raw_intake WHERE status = 'valid'"
+        )
+        return rows[0]["total"]
+
+    def list_queue(self, as_of):
+        if as_of is None:
+            return self._manager.query(_PENDING)
+        return self._manager.query(_ELIGIBLE, [as_of])
+
+    def list_all(self, status=None):
+        if status is None:
+            return self._manager.query("SELECT * FROM raw_intake ORDER BY id")
+        return self._manager.query(
+            "SELECT * FROM raw_intake WHERE status = ? ORDER BY id",
+            [status],
+        )
+
+    def list_pending_for(self, target_table):
+        self._require_destination(target_table)
+        return self._manager.query(
+            "SELECT * FROM raw_intake WHERE status = 'pending' AND target_table = ?",
+            [target_table],
+        )
+
+    def clear_wait(self, row_id):
+        self._manager.execute(
+            "UPDATE raw_intake SET next_eligible_at = NULL WHERE id = ?",
+            [row_id],
+        )
+
+    def mark_valid(self, row_id, processed_at):
+        self._manager.execute(
+            """
+            UPDATE raw_intake
+            SET status = 'valid',
+                rejection_reason = NULL,
+                processed_at = ?,
+                next_eligible_at = NULL
+            WHERE id = ?
+            """,
+            [processed_at, row_id],
+        )
+
+    def mark_rejected(self, row_id, reason):
+        self._manager.execute(
+            """
+            UPDATE raw_intake
+            SET status = 'rejected',
+                rejection_reason = ?,
+                next_eligible_at = NULL
+            WHERE id = ?
+            """,
+            [reason, row_id],
+        )
+
+    def mark_waiting(self, row_id, reason, attempt_count, next_eligible_at):
+        self._manager.execute(
+            """
+            UPDATE raw_intake
+            SET status = 'pending',
+                rejection_reason = ?,
+                attempt_count = ?,
+                next_eligible_at = ?
+            WHERE id = ?
+            """,
+            [reason, attempt_count, next_eligible_at, row_id],
+        )
+
+    @staticmethod
+    def _require_destination(target_table):
+        if target_table not in DESTINATIONS:
+            raise ValueError("Unknown destination: {0}".format(target_table))

@@ -1,0 +1,21 @@
+from application.runtime import open_unit_of_work
+
+
+def list_records(database_path, table):
+    with open_unit_of_work(database_path) as unit_of_work:
+        return unit_of_work.records.list_all(table)
+
+
+def list_intake(database_path, status=None):
+    with open_unit_of_work(database_path) as unit_of_work:
+        return unit_of_work.raw_intake.list_all(status)
+
+
+def list_runs(database_path):
+    with open_unit_of_work(database_path) as unit_of_work:
+        return unit_of_work.run_log.list_all()
+
+
+def list_daily_operations(database_path):
+    with open_unit_of_work(database_path) as unit_of_work:
+        return unit_of_work.daily_operations.list_all()

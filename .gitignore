@@ -4,4 +4,6 @@ docs/
 quest/*/local/
 projects/mid-level/simple-batch-lane/data/sqlite/*.sqlite
 projects/mid-level/simple-batch-lane/data/consolidated/**/*.csv
+projects/mid-level/batch-lane/data/sqlite/*.sqlite
+projects/mid-level/batch-lane/data/consolidated/**/*.csv
 

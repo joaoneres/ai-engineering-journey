@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FilaFácil simple-batch-lane — delivery index</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1c1917;
+      --muted: #57534e;
+      --line: #e7e5e4;
+      --paper: #fafaf9;
+      --high: #9a3412;
+      --high-bg: #ffedd5;
+      --medium: #1e3a8a;
+      --medium-bg: #dbeafe;
+      --low: #3f3f46;
+      --low-bg: #f4f4f5;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.45;
+    }
+
+    main {
+      max-width: 64rem;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 4rem;
+    }
+
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: 1.75rem;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      margin: 2.5rem 0 0.5rem;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      margin: 0 0 1.5rem;
+      color: var(--muted);
+      max-width: 42rem;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 0.5rem;
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      padding: 0.75rem 0.9rem;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+    }
+
+    th {
+      background: #f5f5f4;
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .priority {
+      display: inline-block;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .high { color: var(--high); background: var(--high-bg); }
+    .medium { color: var(--medium); background: var(--medium-bg); }
+    .low { color: var(--low); background: var(--low-bg); }
+
+    .decisions {
+      margin: 0;
+      min-height: 6rem;
+      padding: 0.75rem 0.9rem;
+      border: 1px solid var(--line);
+      border-radius: 0.5rem;
+      background: #fff;
+      list-style: none;
+    }
+
+    .decisions li {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.75rem;
+      align-items: baseline;
+    }
+
+    .decisions li + li {
+      margin-top: 0.75rem;
+    }
+
+    .decision-label {
+      font-weight: 600;
+    }
+
+    .decision-date {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>FilaFácil simple-batch-lane — delivery index</h1>
+    <p>Local batch pipeline for FilaFácil Logística. Four daily sources become one consolidated model, in raw, processed, and consolidated layers. The table below is the delivery status.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Description</th>
+            <th>Status</th>
+            <th>Priority</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>CSV collections</td>
+            <td>Simulated daily pickups: collection and client codes, region, owner, status, expected and actual deadlines, operation date.</td>
+            <td>Done</td>
+            <td><span class="priority high">High</span></td>
+          </tr>
+          <tr>
+            <td>JSON occurrences</td>
+            <td>Simulated incidents: type, description, related collection or delivery, record date, owner, resolution status.</td>
+            <td>Done</td>
+            <td><span class="priority high">High</span></td>
+          </tr>
+          <tr>
+            <td>Parquet deliveries</td>
+            <td>Simulated completed deliveries: delivery id, region, completion date, original deadline, final status, late flag, client, unit served.</td>
+            <td>Done</td>
+            <td><span class="priority high">High</span></td>
+          </tr>
+          <tr>
+            <td>Clients and units table</td>
+            <td>Relational register of clients and units, with region and unique id. Used to enrich operations and as the final load target.</td>
+            <td>Done</td>
+            <td><span class="priority high">High</span></td>
+          </tr>
+          <tr>
+            <td>Raw, processed, and consolidated layers</td>
+            <td>Folder layout so each stage has one job. Raw data is stored before any transform.</td>
+            <td>Done</td>
+            <td><span class="priority high">High</span></td>
+          </tr>
+          <tr>
+            <td>Ingestion and validation</td>
+            <td>Read CSV, JSON, Parquet, and the relational table. Check that each source exists and has the expected format before processing.</td>
+            <td>Done</td>
+            <td><span class="priority high">High</span></td>
+          </tr>
+          <tr>
+            <td>Field normalization</td>
+            <td>Standardize field names, dates, statuses, regions, and identifiers before any join or aggregation.</td>
+            <td>Done</td>
+            <td><span class="priority high">High</span></td>
+          </tr>
+          <tr>
+            <td>Filters and cleaning</td>
+            <td>Drop invalid, incomplete, or off-pattern rows before joins and aggregations. Every drop is counted, never silent.</td>
+            <td>Done</td>
+            <td><span class="priority high">High</span></td>
+          </tr>
+          <tr>
+            <td>Joins</td>
+            <td>Link collections, deliveries, and occurrences to clients and units on already normalized fields.</td>
+            <td>Done</td>
+            <td><span class="priority high">High</span></td>
+          </tr>
+          <tr>
+            <td>Operational aggregations</td>
+            <td>Totals by date, region, status, and client: collections, late items, completed deliveries, and occurrences by region.</td>
+            <td>Done</td>
+            <td><span class="priority high">High</span></td>
+          </tr>
+          <tr>
+            <td>Daily performance metrics</td>
+            <td>Simple figures that answer basic questions about that day's logistics performance.</td>
+            <td>Done</td>
+            <td><span class="priority medium">Medium</span></td>
+          </tr>
+          <tr>
+            <td>Consolidated model</td>
+            <td>One model that holds the cleaned operations, the client enrichment, and the aggregates.</td>
+            <td>Done</td>
+            <td><span class="priority high">High</span></td>
+          </tr>
+          <tr>
+            <td>Load</td>
+            <td>Write treated data to final files and to the relational table.</td>
+            <td>Done</td>
+            <td><span class="priority medium">Medium</span></td>
+          </tr>
+          <tr>
+            <td>Date partitioning</td>
+            <td>Organize outputs by operation date.</td>
+            <td>Done</td>
+            <td><span class="priority medium">Medium</span></td>
+          </tr>
+          <tr>
+            <td>Execution version</td>
+            <td>Record which run produced each output.</td>
+            <td>Done</td>
+            <td><span class="priority medium">Medium</span></td>
+          </tr>
+          <tr>
+            <td>Orchestration</td>
+            <td>Run stages in order, with explicit dependencies and retries that do not hide a permanent failure.</td>
+            <td>Done</td>
+            <td><span class="priority high">High</span></td>
+          </tr>
+          <tr>
+            <td>Execution logs</td>
+            <td>Log start, end, duration per stage, status, and rows read, dropped, and written.</td>
+            <td>Done</td>
+            <td><span class="priority medium">Medium</span></td>
+          </tr>
+          <tr>
+            <td>README and remote delivery</td>
+            <td>Document how to run the pipeline, then a final commit and push.</td>
+            <td>Done</td>
+            <td><span class="priority low">Low</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <h2>Decisions</h2>
+    <p>Record each decision here as the project progresses.</p>
+    <ol class="decisions">
+      <li>
+        <span class="decision-label">Decision 1</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Python will be the main technology/stack of the project.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 2</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The main objective of the code is to unify the way we handle different types of files that contain data.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 3</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>SQLite will be the database used to unify and persist the data from the different file formats.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 4</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>An entity-relationship diagram documents the database structure and table connections.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 5</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>All tables use auto-increment integer primary keys; business codes (client_code, collection_code, etc.) remain as unique columns for reference.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 6</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Data ingestion follows a read, validate, load, and log pipeline from raw files into SQLite.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 7</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Ingestion uses a two-phase load: parents are inserted first with missing child references as null, then references are backfilled in a second pass. Rows that fail validation go to a rejected/error table with the failure reason logged, and the batch continues without losing the rest of the data.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 8</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A raw intake table receives all rows from all source files before validation; rows are processed only when every required column is present and valid; invalid rows stay with a rejection reason and the batch continues.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 9</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Pending rows in the raw intake table are processed only by a scheduled job that runs every 1 minute. There is no event-driven trigger on file insertion. A queue manages the pending rows to ensure orderly processing and that nothing is left behind. Invalid rows go to the rejected table with a reason.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 10</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The raw intake table uses age-based priority: newly inserted rows are processed first. Failed rows are not retried immediately; they receive a retry delay (backoff) before being eligible for reprocessing, preventing tight retry loops and giving parent data time to arrive. The one-minute scheduler processes the queue in priority order.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 11</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Retry delay is linear: 5 minutes multiplied by the failure attempt number (first failure waits 5 minutes, second waits 10 minutes, tenth waits 50 minutes).</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 12</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The raw intake table stores attempt_count as an integer starting at 0.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 13</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The raw intake table stores next_eligible_at as text, empty when the row arrives.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 14</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A raw intake row enters the queue only when next_eligible_at is empty or already in the past.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 15</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>While a raw intake row waits for its next attempt, its status stays pending.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 16</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>If the parent row does not exist yet, attempt_count increases by 1 and next_eligible_at becomes now plus 5 minutes times that count.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 17</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A raw intake row with a missing required field or an invalid type becomes rejected and is not tried again.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 18</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>When a raw intake row is valid and its parent exists, its status becomes valid and processed_at records that time.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 19</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>In that same step, the row is inserted into the relational table using the parent's integer id.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 20</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A client row has no parent. A valid client row is inserted directly into clients.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 21</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>In the same minute, the job processes clients, then collections, then deliveries, then occurrences.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 22</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Inside each group, the row with the latest ingested_at is processed first.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 23</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Intake auto-detects the attached file type. The destination table is selected for that data mass, not taken from the file name alone.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 24</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The file extension sets source_format to csv, json, or parquet.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 25</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The person who attaches the file chooses the destination table.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 26</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The raw intake table stores that choice in target_table, as text, filled when the file is attached.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 27</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>target_table accepts only clients, collections, deliveries, or occurrences.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 28</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The one-minute job groups rows by target_table, not by the file name.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 29</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>If the parent does not exist, rejection_reason records why and status stays pending.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 30</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>When status becomes valid, rejection_reason is cleared.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 31</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>If the business code already exists, the row is rejected and is not retried.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 32</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Each job execution writes one row to run_log with counts of rows read, written, and rejected.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 33</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>run_log stores rows_read, rows_written, and rows_rejected as required integers.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 34</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A row that stays pending is not counted in rows_written or rows_rejected.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 35</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A row that stays pending is still counted in rows_read.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 36</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>run_log stores started_at as required text, set when the execution begins.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 37</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>run_log stores finished_at as required text, set when the execution ends.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 38</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>An empty queue still writes one run_log row with the three counters at zero.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 39</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>rows_read counts only the rows the job took from the queue in that execution.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 40</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>rows_written counts only rows inserted into the destination table in that execution.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 41</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>rows_rejected counts only rows moved to rejected in that execution.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 42</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Every execution balances: rows_read equals rows written, plus rows rejected, plus rows that stayed pending.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 43</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>run_log stores execution_version as required text, one value per execution.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 44</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>execution_version is that execution's started_at.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 45</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Each record in the attached file becomes one raw_intake row.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 46</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A file whose extension is not csv, json, or parquet is refused and inserts no rows.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 47</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>target_table is required on every raw_intake row.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 48</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>On arrival, status is pending, attempt_count is 0, and next_eligible_at and rejection_reason are empty.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 49</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Stored dates and times are UTC text in ISO-8601.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 50</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>active, late, and success accept true or false and are stored as 1 or 0. Any other value rejects the row with no retry.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 51</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Two commands: attach takes a file and a table; the job runs one pass. The one-minute clock stays outside the process.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 52</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>raw_payload stores the original record as JSON text.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 53</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A required field is a NOT NULL column of the destination table, except id. The parent arrives as a business code.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 54</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>An occurrence with an existing collection and no delivery keeps delivery_id null and can become valid.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 55</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>When status becomes valid, next_eligible_at is cleared.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 56</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A hard rejection does not increment attempt_count.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 57</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>There is no attempt ceiling. A pending row keeps waiting, with a backoff of 5 minutes times the attempt number.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 58</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The SQLite database file is data/sqlite/lane.sqlite.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 59</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Attaching the same file again is allowed. A business code that already exists is rejected.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 60</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Status and region must match a fixed set. A value outside that set rejects the row, with no retry. The four tables store only those standardized values.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 61</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Region on clients, collections, and deliveries accepts only North, Northeast, Central-West, Southeast, and South.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 62</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Collection status accepts only pending, collected, in_transit, delayed, and canceled.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 63</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Delivery final_status accepts only delivered, failed, and in_transit.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 64</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Occurrence resolution_status accepts only open and resolved.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 65</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Occurrence type accepts only address, cancellation, damage, delay, vehicle, and weather. Severity accepts only low, medium, and high.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 66</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A separate menu command builds the consolidated output from rows that are already valid.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 67</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The detail file has one row per collection, one per delivery, and one per occurrence. A collection with no delivery still appears.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 68</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Every valid row is included. The totals count all of them.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 69</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>daily_totals.csv counts collections, late deliveries, completed deliveries, and occurrences by operation date, region, and client.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 70</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The files go to data/consolidated/YYYY-MM-DD/ and carry the execution_version of that run.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 71</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The detail file is named daily_operations.csv.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 72</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Each detail row has record_type set to collection, delivery, or occurrence.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 73</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A delivery or occurrence is filed under its collection's operation_date, even when the delivery has another date.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 74</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A late delivery has late = 1. A completed delivery has final_status = delivered.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 75</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>execution_version is a column in both files. Running the command again replaces the files for that date.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 76</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A client has no detail row of its own. client_code and client_name are columns on collection, delivery, and occurrence rows.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 77</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The region and client on a delivery or occurrence row come from the linked collection.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 78</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>daily_operations.csv columns are record_type, code, collection_code, client_code, client_name, region, status, operation_date, and execution_version.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 79</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>daily_totals.csv columns are operation_date, region, client_code, collections, late_deliveries, completed_deliveries, occurrences, and execution_version.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 80</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The command writes one run_log row. Rows read are the valid rows, rows written are the detail lines, and rows rejected stay at zero.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 81</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The status column is the collection status, the delivery final_status, or the occurrence resolution_status.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 82</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The code column is collection_code, delivery_id, or occurrence_id.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 83</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A delivery that is both late and completed counts in both late_deliveries and completed_deliveries.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 84</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>With no valid rows, the command writes a zeroed run_log and creates no date folder.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 85</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Inside each file the order is collections, then deliveries, then occurrences, and within each group code is alphabetical.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 86</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The status cut is a new file, daily_status.csv, in the same date folder. daily_totals.csv stays as it is.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 87</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Each daily_status row has operation_date, region, client_code, record_type, status, total, and execution_version.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 88</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The status value is the collection status, the delivery final_status, or the occurrence resolution_status.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 89</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The region and client on a daily_status row come from the collection.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 90</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Running the command again replaces daily_status.csv along with the other two files for that date.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 91</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>units is a destination table. The person attaches a file and chooses units. A unit row has no parent.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 92</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A unit has unit_code and region. unit_code is the text already carried on the delivery, such as Manaus Hub. Region uses the same five names as the other tables.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 93</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>delivery.unit is the unit code. A missing unit keeps the delivery pending and uses the same retry as a missing client. A duplicate unit code is rejected with no retry.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 94</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The queue runs clients, then units, then collections, then deliveries, then occurrences.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 95</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A delivery row in daily_operations.csv gains unit_code. Collection and occurrence rows leave that column empty. A unit region that differs from the collection region does not reject the row. The row region stays the collection region.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 96</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Daily performance is a new file, daily_performance.csv, in the same date folder. daily_totals.csv stays a count file.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 97</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Each daily_performance row has operation_date, region, client_code, deliveries, late_rate, completion_rate, and execution_version. The grain is operation date, region, and client.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 98</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>late_rate is late deliveries divided by deliveries. completion_rate is deliveries with final_status delivered divided by deliveries. A delivery that is both late and delivered counts in both rates.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 99</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A group with no deliveries leaves both rates empty.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 100</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Each rate is written with four decimal places. Running the command again replaces daily_performance.csv along with the other files for that date.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 101</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The daily detail is also loaded into a table named daily_operations. The CSV files stay.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 102</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>daily_operations columns match daily_operations.csv: record_type, code, collection_code, client_code, client_name, unit_code, region, status, operation_date, and execution_version.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 103</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Running the command again deletes the rows for the dates it writes and inserts them again. A date that this run did not produce stays.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 104</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>rows_written stays the detail line count. The table insert is not counted a second time.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 105</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>With no valid detail rows, daily_operations receives nothing. Totals, status, and performance stay files only.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 106</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The opening line no longer says that nothing is built. It says the table below is the delivery status.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 107</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>CSV collections, JSON occurrences, Parquet deliveries, clients and units, the three layers, ingestion and validation, normalization, filters, joins, aggregations, metrics, the consolidated model, load, date partitioning, execution version, orchestration, and execution logs are Done.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 108</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>README and remote delivery stays In progress. The README exists, and the closing remote delivery of the case is still ahead.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 109</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The status column uses only Done and In progress.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 110</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>This change updates only the index. Pipeline behavior stays as already decided.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 111</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The README explains the run in this order: install requirements.txt, open the menu, attach the five data/raw files in queue order, and run the pipeline.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 112</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The README names the output: data/consolidated/YYYY-MM-DD/ with the four CSV files, and the daily_operations table in data/sqlite/lane.sqlite.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 113</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The README records the test command: PYTHONPATH=source python3 -m unittest discover -s tests.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 114</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The one-minute clock stays outside the process. The menu command is one pass, not a scheduler.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 115</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>This change updates the README. README and remote delivery stays In progress until the commit and push.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 116</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>One commit covers the daily_operations table, the index statuses, and the README.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 117</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The commit message follows the repository style: feat, in Portuguese, and it says why the delivery closes.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 118</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>In that same commit, README and remote delivery becomes Done.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 119</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The lane.sqlite database and the generated CSV files stay out of the commit.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 120</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The push goes to origin/main.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 121</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>When a new parent id is written, pending children that cite that id have next_eligible_at cleared and are placed at the front of their table group in the same pass.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 122</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Sync is one synchronous pass over every pending queue row, including rows whose wait has not elapsed. Rejected rows stay out. The command blocks until that pass finishes.</span>
+      </li>
+    </ol>
+  </main>
+</body>
+</html>
