@@ -26,7 +26,7 @@ Then run the pipeline. One pass validates, transforms, and loads eligible queue 
 
 The date folders are `data/consolidated/YYYY-MM-DD/`. Each folder has `daily_operations.csv`, `daily_totals.csv`, `daily_status.csv`, and `daily_performance.csv`. The same detail lines land in the `daily_operations` table inside `data/sqlite/lane.sqlite`.
 
-The run log is the audit report. Each stage stores what it read, wrote, and rejected, plus status and duration. Open it from the menu as **Run log**.
+The run log is the audit report. Each stage stores what it read, wrote, and rejected, plus status and duration. Open it from the menu as **Run log**. The same fields go to stderr as one JSON line per stage, including a failed stage.
 
 Sync runs in the calling process until the pass finishes. It reads every pending queue row, including rows still inside their wait. A rejected row stays rejected. The menu also runs one eligible pass on its own and lists or opens clients, units, collections, deliveries, occurrences, intake rows, daily operations, and the run log.
 

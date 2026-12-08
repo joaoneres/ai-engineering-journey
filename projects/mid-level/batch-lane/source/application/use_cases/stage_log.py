@@ -1,6 +1,26 @@
+import json
+import sys
+
 from domain.services.clock import duration_ms
 from domain.enums import RunStatus
 from application.runtime import open_unit_of_work
+
+
+def emit_stage(stage, status, version, started_at, finished_at, rows_read, rows_written, rows_rejected, detail=None):
+    """Write one JSON line for the stage. A failure still emits the line."""
+    payload = {
+        "detail": detail,
+        "duration_ms": duration_ms(started_at, finished_at),
+        "execution_version": version,
+        "finished_at": finished_at,
+        "rows_read": rows_read,
+        "rows_rejected": rows_rejected,
+        "rows_written": rows_written,
+        "stage": stage.value,
+        "started_at": started_at,
+        "status": status.value,
+    }
+    sys.stderr.write(json.dumps(payload, sort_keys=True) + "\n")
 
 
 def insert_stage(run_log, stage, status, version, started_at, finished_at, rows_read, rows_written, rows_rejected, detail=None):
@@ -15,6 +35,17 @@ def insert_stage(run_log, stage, status, version, started_at, finished_at, rows_
         status.value,
         detail,
         duration_ms(started_at, finished_at),
+    )
+    emit_stage(
+        stage,
+        status,
+        version,
+        started_at,
+        finished_at,
+        rows_read,
+        rows_written,
+        rows_rejected,
+        detail,
     )
 
 

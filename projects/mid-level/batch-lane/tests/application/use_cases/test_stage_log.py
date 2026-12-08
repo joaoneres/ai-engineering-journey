@@ -1,7 +1,9 @@
 """Tests writing one stage into the run log."""
 
+import json
 from datetime import datetime, timedelta, timezone
 
+from application.use_cases.stage_log import FAILED
 from application.use_cases.stage_log import SUCCEEDED
 from application.use_cases.stage_log import record_stage
 from domain.enums import Stage
@@ -34,3 +36,28 @@ def test_record_stage_writes_the_run(database, rows):
         "rows_rejected": 1,
         "duration_ms": 2000,
     }]
+
+
+def test_record_stage_writes_a_json_line(database, capsys):
+    """A stage writes one JSON line, including a failure."""
+    started = datetime(2026, 12, 7, 15, 0, tzinfo=timezone.utc)
+    finished = started + timedelta(seconds=2)
+    record_stage(
+        database,
+        Stage.VALIDATION,
+        FAILED,
+        format_utc(started),
+        format_utc(started),
+        format_utc(finished),
+        3,
+        0,
+        1,
+        "disk full",
+    )
+    line = capsys.readouterr().err.strip().splitlines()[-1]
+    payload = json.loads(line)
+    assert payload["stage"] == "validation"
+    assert payload["status"] == "failed"
+    assert payload["detail"] == "disk full"
+    assert payload["rows_read"] == 3
+    assert payload["rows_rejected"] == 1
