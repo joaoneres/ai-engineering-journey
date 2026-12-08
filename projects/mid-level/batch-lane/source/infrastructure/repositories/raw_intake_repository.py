@@ -1,4 +1,5 @@
 from domain.services.catalog import DESTINATIONS
+from domain.services.catalog import SPEC
 
 _ORDER = """
 ORDER BY CASE target_table
@@ -38,6 +39,18 @@ INSERT INTO raw_intake (
 class RawIntakeRepository:
     def __init__(self, manager):
         self._manager = manager
+
+    def list_codes(self, target_table):
+        self._require_destination(target_table)
+        field = SPEC[target_table]["code"]
+        if not field.replace("_", "").isalnum():
+            raise ValueError("Unknown destination: {0}".format(target_table))
+        rows = self._manager.query(
+            "SELECT json_extract(raw_payload, '$.{0}') AS code "
+            "FROM raw_intake WHERE target_table = ?".format(field),
+            [target_table],
+        )
+        return {row["code"] for row in rows if row["code"] is not None}
 
     def add_pending(self, records):
         for record in records:

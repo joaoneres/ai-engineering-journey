@@ -20,6 +20,13 @@ class OperationalRecordRepository:
         self._code_column(table)
         return self._manager.query("SELECT * FROM {0} ORDER BY id".format(table))
 
+    def list_codes(self, table):
+        column = self._code_column(table)
+        rows = self._manager.query(
+            "SELECT {0} AS code FROM {1}".format(column, table)
+        )
+        return {row["code"] for row in rows}
+
     def insert(self, table, values):
         self._code_column(table)
         columns = list(values)

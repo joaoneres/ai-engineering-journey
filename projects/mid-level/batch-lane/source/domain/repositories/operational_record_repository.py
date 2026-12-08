@@ -10,3 +10,6 @@ class OperationalRecordRepository(Protocol):
 
     def list_all(self, table):
         ...
+
+    def list_codes(self, table):
+        ...

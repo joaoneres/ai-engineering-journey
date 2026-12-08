@@ -10,4 +10,4 @@ def run(database_path):
     names = [item.value for item in SourceName]
     source_name = select("Origin", names)
     count = ingest_source(database_path, source_name)
-    success("Ingested {0} rows from {1}.".format(count, source_name))
+    success("Ingested {0} new rows from {1}.".format(count, source_name))

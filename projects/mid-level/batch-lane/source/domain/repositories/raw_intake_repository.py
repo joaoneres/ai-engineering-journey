@@ -5,6 +5,9 @@ class RawIntakeRepository(Protocol):
     def add_pending(self, records):
         ...
 
+    def list_codes(self, target_table):
+        ...
+
     def count_valid(self):
         ...
 
