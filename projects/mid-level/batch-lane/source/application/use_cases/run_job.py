@@ -61,7 +61,7 @@ def run_job(database_path, clock=None, execution_version=None, stage=None, pendi
         finished_at = format_utc(clock())
         if rows_read != rows_written + rows_rejected + rows_pending:
             raise RuntimeError("run counts do not balance")
-        _audit(
+        _record_pass(
             unit_of_work,
             version,
             started_at,
@@ -152,7 +152,7 @@ def _load(unit_of_work, row, record, now):
     unit_of_work.raw_intake.mark_valid(row["id"], format_utc(now))
 
 
-def _audit(unit_of_work, version, started_at, finished_at, rows_read, rows_written, rows_rejected):
+def _record_pass(unit_of_work, version, started_at, finished_at, rows_read, rows_written, rows_rejected):
     """Record validation, transformation, and load. Each keeps its own counts."""
     accepted = rows_written
     _insert(unit_of_work, Stage.VALIDATION, version, started_at, finished_at, rows_read, accepted, rows_rejected)

@@ -50,7 +50,7 @@ def test_list_runs_returns_each_execution(database, output_dir, tmp_path):
     """List each stage recorded in the run log."""
     _load(database, output_dir, tmp_path)
     stages = [row["stage"] for row in list_runs(database)]
-    assert stages == ["validation", "transformation", "load", "consolidated"]
+    assert stages == ["ingestion", "ingestion", "validation", "transformation", "load", "load"]
 
 
 def test_list_daily_operations_returns_the_detail_rows(database, output_dir, tmp_path):

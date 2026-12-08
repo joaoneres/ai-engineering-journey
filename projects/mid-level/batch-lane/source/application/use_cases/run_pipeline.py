@@ -1,6 +1,7 @@
 from application.use_cases.build_consolidated import build_consolidated
 from application.use_cases.run_job import run_job
 from application.use_cases.stage_log import FAILED
+from application.use_cases.stage_log import SUCCEEDED
 from application.use_cases.stage_log import record_stage
 from domain.services.clock import format_utc
 from domain.services.clock import utc_now
@@ -25,12 +26,13 @@ def run_pipeline(database_path, output_directory, clock=None, queue_pass=None, c
             stage=Stage.QUEUE_PASS,
         ),
     )
-    stages.append(queue_result)
+    stages.extend(_pass_views(queue_result, version))
     if failed:
+        stages.append(_audit_stage(database_path, version, clock, stages, failed=True, detail=queue_result["detail"]))
         return _result(version, True, stages)
     consolidated, failed = _run_stage(
         database_path,
-        Stage.CONSOLIDATED,
+        Stage.LOAD,
         version,
         clock,
         lambda: consolidate(
@@ -38,11 +40,87 @@ def run_pipeline(database_path, output_directory, clock=None, queue_pass=None, c
             output_directory,
             clock=clock,
             execution_version=version,
-            stage=Stage.CONSOLIDATED,
+            stage=Stage.LOAD,
         ),
     )
     stages.append(consolidated)
-    return _result(version, failed, stages)
+    if failed:
+        stages.append(_audit_stage(database_path, version, clock, stages, failed=True, detail=consolidated["detail"]))
+        return _result(version, True, stages)
+    stages.append(_audit_stage(database_path, version, clock, stages, failed=False))
+    return _result(version, False, stages)
+
+
+def _pass_views(queue_result, version):
+    """Turn one queue pass into the three stages it already recorded."""
+    if queue_result["status"] == FAILED.value:
+        return [queue_result]
+    accepted = queue_result["rows_written"]
+    rejected = queue_result["rows_rejected"]
+    return [
+        _view(
+            Stage.VALIDATION.value,
+            queue_result["started_at"],
+            queue_result["finished_at"],
+            queue_result["rows_read"],
+            accepted,
+            rejected,
+            queue_result["status"],
+            None,
+        ),
+        _view(
+            Stage.TRANSFORMATION.value,
+            queue_result["started_at"],
+            queue_result["finished_at"],
+            accepted,
+            accepted,
+            0,
+            queue_result["status"],
+            None,
+        ),
+        _view(
+            Stage.LOAD.value,
+            queue_result["started_at"],
+            queue_result["finished_at"],
+            accepted,
+            accepted,
+            0,
+            queue_result["status"],
+            None,
+        ),
+    ]
+
+
+def _audit_stage(database_path, version, clock, stages, failed, detail=None):
+    """Close the execution with an audit row. It does not change business data."""
+    started_at = format_utc(clock())
+    finished_at = format_utc(clock())
+    rows_read = sum(stage["rows_read"] for stage in stages)
+    rows_written = sum(stage["rows_written"] for stage in stages)
+    rows_rejected = sum(stage["rows_rejected"] for stage in stages)
+    status = FAILED if failed else SUCCEEDED
+    record_stage(
+        database_path,
+        Stage.AUDIT,
+        status,
+        version,
+        started_at,
+        finished_at,
+        rows_read,
+        rows_written,
+        rows_rejected,
+        detail,
+    )
+    return _view(
+        Stage.AUDIT.value,
+        started_at,
+        finished_at,
+        rows_read,
+        rows_written,
+        rows_rejected,
+        status.value,
+        detail,
+    )
 
 
 def _run_stage(database_path, stage, version, clock, action):

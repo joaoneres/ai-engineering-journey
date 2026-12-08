@@ -52,7 +52,7 @@ PERFORMANCE_COLUMNS = (
 
 def build_consolidated(database_path, output_directory, clock=None, execution_version=None, stage=None):
     clock = clock or utc_now
-    stage = stage or Stage.CONSOLIDATED
+    stage = stage or Stage.LOAD
     started_at = format_utc(clock())
     version = execution_version or started_at
     with open_unit_of_work(database_path) as unit_of_work:

@@ -20,15 +20,28 @@ def test_pipeline_runs_the_queue_pass_and_then_consolidates(database, rows, outp
     attach_file(database, str(source), "clients", clock=lambda: START)
     result = run_pipeline(database, str(output_dir), clock=lambda: START)
     assert not result["stopped"]
-    assert [stage["stage"] for stage in result["stages"]] == ["queue_pass", "consolidated"]
+    assert [stage["stage"] for stage in result["stages"]] == [
+        "validation",
+        "transformation",
+        "load",
+        "load",
+        "audit",
+    ]
     assert result["stages"][0]["rows_written"] == 1
     assert result["stages"][0]["rows_rejected"] == 1
-    assert result["stages"][1]["rows_read"] == 1
-    assert result["stages"][1]["rows_written"] == 0
+    assert result["stages"][3]["rows_read"] == 1
+    assert result["stages"][3]["rows_written"] == 0
     logs = rows(
         "SELECT stage, status, execution_version, rows_rejected, duration_ms FROM run_log ORDER BY id"
     )
-    assert [row["stage"] for row in logs] == ["validation", "transformation", "load", "consolidated"]
+    assert [row["stage"] for row in logs] == [
+        "ingestion",
+        "validation",
+        "transformation",
+        "load",
+        "load",
+        "audit",
+    ]
     assert all(row["status"] == "succeeded" for row in logs)
     assert all(row["execution_version"] == result["execution_version"] for row in logs)
     assert all(row["duration_ms"] >= 0 for row in logs)
@@ -56,12 +69,19 @@ def test_a_failed_queue_pass_does_not_consolidate(database, rows, output_dir):
     )
     assert result["stopped"]
     assert calls == []
-    assert len(result["stages"]) == 1
+    assert [stage["stage"] for stage in result["stages"]] == ["queue_pass", "audit"]
     assert result["stages"][0]["status"] == "failed"
     assert result["stages"][0]["detail"] == "disk full"
     log = rows("SELECT stage, status, detail FROM run_log")
-    assert log == [{
-        "stage": "queue_pass",
-        "status": "failed",
-        "detail": "disk full",
-    }]
+    assert log == [
+        {
+            "stage": "queue_pass",
+            "status": "failed",
+            "detail": "disk full",
+        },
+        {
+            "stage": "audit",
+            "status": "failed",
+            "detail": "disk full",
+        },
+    ]

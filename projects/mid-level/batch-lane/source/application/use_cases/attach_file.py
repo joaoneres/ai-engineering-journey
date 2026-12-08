@@ -5,12 +5,15 @@ from pathlib import Path
 from domain.services.catalog import DESTINATIONS
 from domain.services.clock import format_utc, utc_now
 from domain.enums import SourceFormat
+from domain.enums import Stage
 from domain.exceptions import FileRefusal
 from infrastructure.files.read_records import read_records
 from application.runtime import open_unit_of_work
+from application.use_cases.stage_log import SUCCEEDED
+from application.use_cases.stage_log import insert_stage
 
 
-def attach_file(database_path, file_path, target_table, clock=None):
+def attach_file(database_path, file_path, target_table, clock=None, execution_version=None):
     if target_table not in DESTINATIONS:
         raise FileRefusal(
             "target table must be clients, units, collections, deliveries, or occurrences"
@@ -27,6 +30,7 @@ def attach_file(database_path, file_path, target_table, clock=None):
 
     records = read_records(str(path), source_format)
     moment = (clock or utc_now)()
+    started_at = format_utc(moment)
     pending = []
     for index, record in enumerate(records):
         pending.append({
@@ -38,5 +42,17 @@ def attach_file(database_path, file_path, target_table, clock=None):
         })
     with open_unit_of_work(database_path) as unit_of_work:
         unit_of_work.raw_intake.add_pending(pending)
+        finished_at = format_utc(moment)
+        insert_stage(
+            unit_of_work.run_log,
+            Stage.INGESTION,
+            SUCCEEDED,
+            execution_version or started_at,
+            started_at,
+            finished_at,
+            len(records),
+            len(records),
+            0,
+        )
         unit_of_work.commit()
     return len(records)

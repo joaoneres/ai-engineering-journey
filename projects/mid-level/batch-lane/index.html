@@ -101,6 +101,7 @@
             <th>Nível</th>
             <th>Entrega</th>
             <th>Por que está nesse nível</th>
+            <th>Status</th>
           </tr>
         </thead>
         <tbody>
@@ -108,86 +109,103 @@
             <td><span class="priority low">Baixo</span></td>
             <td>Cinco etapas separadas</td>
             <td>Ingestão, validação, transformação, carga e auditoria. A passagem atual já separa parte disso.</td>
+            <td>Feito. O anexo registra a ingestão. A passagem registra validação, transformação e carga. O consolidado entra na carga. A auditoria fecha a execução.</td>
           </tr>
           <tr>
             <td><span class="priority low">Baixo</span></td>
             <td>Documentação e Git</td>
             <td>Relatório de auditoria e o fluxo escrito no repositório.</td>
+            <td>Pendente.</td>
           </tr>
           <tr>
             <td><span class="priority low">Baixo</span></td>
             <td>Logs estruturados</td>
             <td>Toda etapa registra o que fez. Falha silenciosa não entra.</td>
+            <td>Pendente.</td>
           </tr>
           <tr>
             <td><span class="priority medium">Médio</span></td>
             <td>Métricas da execução</td>
             <td>Tempo por etapa e volumes lido, descartado, atualizado, inserido, deduplicado e atrasado, com status final.</td>
+            <td>Pendente.</td>
           </tr>
           <tr>
             <td><span class="priority medium">Médio</span></td>
             <td>Alertas e retry</td>
             <td>Falha e volume inesperado, com retry e o tratamento da falha na etapa.</td>
+            <td>Pendente.</td>
           </tr>
           <tr>
             <td><span class="priority medium">Médio</span></td>
             <td>Quatro fontes</td>
             <td>API, banco, CSV ou Parquet e JSON, cada uma com formato e frequência próprios.</td>
+            <td>Pendente.</td>
           </tr>
           <tr>
             <td><span class="priority medium">Médio</span></td>
             <td>Batch e incremental</td>
             <td>Carga inicial completa. Depois, só o intervalo que mudou.</td>
+            <td>Pendente.</td>
           </tr>
           <tr>
             <td><span class="priority medium">Médio</span></td>
             <td>Checkpoint por fonte</td>
             <td>Último ponto, intervalo, lote, status e quantidade, sem misturar o estado das fontes.</td>
+            <td>Pendente.</td>
           </tr>
           <tr>
             <td><span class="priority medium">Médio</span></td>
             <td>Parquet particionado</td>
             <td>Camada processada em Parquet, partida por data, região, status ou domínio.</td>
+            <td>Pendente.</td>
           </tr>
           <tr>
             <td><span class="priority medium">Médio</span></td>
             <td>Paralelismo controlado</td>
             <td>Mais de um fluxo ao mesmo tempo. Cluster cloud real não é exigido.</td>
+            <td>Pendente.</td>
           </tr>
           <tr>
             <td><span class="priority high">Alto</span></td>
             <td>Late arriving data</td>
             <td>Regra explícita para aceitar, rejeitar ou marcar o que chega fora da ordem.</td>
+            <td>Pendente.</td>
           </tr>
           <tr>
             <td><span class="priority high">Alto</span></td>
             <td>Deduplicação</td>
             <td>Chave de negócio, timestamp e prioridade da fonte, inclusive a mesma coleta vinda de duas origens.</td>
+            <td>Pendente.</td>
           </tr>
           <tr>
             <td><span class="priority high">Alto</span></td>
             <td>CDC simulado</td>
             <td>Insert, update e delete lógico. Versão antiga não sobrescreve a mais nova.</td>
+            <td>Pendente.</td>
           </tr>
           <tr>
             <td><span class="priority high">Alto</span></td>
             <td>Upsert e merge</td>
             <td>A camada final fica com o estado mais confiável.</td>
+            <td>Pendente.</td>
           </tr>
           <tr>
             <td><span class="priority high">Alto</span></td>
             <td>Reprocessamento idempotente</td>
             <td>Repetir período, partição ou fonte sem duplicar e sem corromper o que já está certo.</td>
+            <td>Pendente.</td>
           </tr>
           <tr>
             <td><span class="priority high">Alto</span></td>
             <td>Lineage</td>
             <td>Origem, transformações e destino de cada registro, ligados à execução.</td>
+            <td>Pendente.</td>
           </tr>
           <tr>
             <td><span class="priority high">Alto</span></td>
             <td>Auditoria da mudança</td>
             <td>Última alteração, ou um histórico mínimo, com origem, versão e execução.</td>
+            <td>Pendente.</td>
           </tr>
         </tbody>
       </table>
