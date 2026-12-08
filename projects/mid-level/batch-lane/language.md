@@ -1,6 +1,6 @@
 # Language
 
-Standing rule for the entire simple-batch-lane project. It is not a one-off.
+Standing rule for the entire batch-lane project. It is not a one-off.
 
 Correct a user message only when it contains an actual grammar, vocabulary, or phrasing issue. If the message is already correct, do not provide a correction. Respond normally.
 
