@@ -1,0 +1,210 @@
+"""Tests the CSV files and the daily table built from valid rows."""
+
+import csv
+import json
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from application.use_cases.attach_file import attach_file
+from application.use_cases.build_consolidated import build_consolidated
+from application.use_cases.run_job import run_job
+
+ROOT = Path(__file__).resolve().parents[3]
+RAW = ROOT / "data" / "raw"
+START = datetime(2026, 12, 7, 18, 0, tzinfo=timezone.utc)
+
+
+def _csv(path):
+    """Read one consolidated CSV as a list of dictionaries."""
+    with path.open(newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _load_fixture(database, folder):
+    """Write the smallest fixture set and run the queue pass."""
+    (folder / "units.csv").write_text(
+        "unit_code,region\n"
+        "Manaus Hub,North\n"
+    )
+    (folder / "clients.csv").write_text(
+        "client_code,name,segment,city,state,region,active\n"
+        "CL-1,North Market,retail,Manaus,AM,North,true\n"
+    )
+    (folder / "collections.csv").write_text(
+        "collection_code,client_code,region,owner,status,expected_deadline,actual_deadline,operation_date\n"
+        "COL-1,CL-1,North,Marina Costa,collected,2026-12-01,2026-12-01,2026-12-01\n"
+        "COL-2,CL-1,North,Marina Costa,pending,2026-12-01,,2026-12-01\n"
+    )
+    (folder / "deliveries.csv").write_text(
+        "delivery_id,collection_code,client_code,region,unit,channel,delivered_at,original_deadline,final_status,late,success\n"
+        "DEL-1,COL-1,CL-1,South,Manaus Hub,road,2026-12-02,2026-12-01,delivered,true,true\n"
+    )
+    (folder / "occurrences.json").write_text(json.dumps([
+        {
+            "occurrence_id": "OCC-1",
+            "collection_code": "COL-1",
+            "type": "delay",
+            "description": "Held at the gate.",
+            "timestamp": "2026-12-03T14:10:00",
+            "owner": "Bruno Alves",
+            "severity": "high",
+            "resolution_status": "open",
+        }
+    ]))
+    for name, table in (
+        ("clients.csv", "clients"),
+        ("units.csv", "units"),
+        ("collections.csv", "collections"),
+        ("deliveries.csv", "deliveries"),
+        ("occurrences.json", "occurrences"),
+    ):
+        attach_file(database, str(folder / name), table, clock=lambda: START)
+    run_job(database, clock=lambda: START)
+
+
+def test_no_valid_rows_writes_a_zero_log_and_no_date_folder(database, rows, output_dir):
+    """With no valid row, the log stays at zero and no date folder is created."""
+    result = build_consolidated(database, str(output_dir), clock=lambda: START)
+    assert result["rows_read"] == 0
+    assert result["rows_written"] == 0
+    assert result["rows_rejected"] == 0
+    assert result["dates"] == []
+    assert not output_dir.exists()
+    assert rows("SELECT id FROM daily_operations") == []
+    log = rows("SELECT rows_read, rows_written, rows_rejected FROM run_log")
+    assert log == [{"rows_read": 0, "rows_written": 0, "rows_rejected": 0}]
+
+
+def test_detail_keeps_every_valid_row_and_uses_the_collection_date(database, rows, output_dir, tmp_path):
+    """Every valid row is kept in the detail, filed under the collection date."""
+    _load_fixture(database, tmp_path)
+    result = build_consolidated(database, str(output_dir), clock=lambda: START)
+    assert result["rows_read"] == 6
+    assert result["rows_written"] == 4
+    assert result["dates"] == ["2026-12-01"]
+    detail = _csv(output_dir / "2026-12-01" / "daily_operations.csv")
+    assert [row["record_type"] + " " + row["code"] for row in detail] == [
+        "collection COL-1",
+        "collection COL-2",
+        "delivery DEL-1",
+        "occurrence OCC-1",
+    ]
+    delivery = detail[2]
+    assert delivery["unit_code"] == "Manaus Hub"
+    assert delivery["region"] == "North"
+    assert detail[0]["unit_code"] == ""
+    assert delivery["client_code"] == "CL-1"
+    assert delivery["client_name"] == "North Market"
+    assert delivery["collection_code"] == "COL-1"
+    assert delivery["status"] == "delivered"
+    assert delivery["operation_date"] == "2026-12-01"
+    assert delivery["execution_version"] == result["execution_version"]
+    totals = _csv(output_dir / "2026-12-01" / "daily_totals.csv")
+    assert len(totals) == 1
+    assert totals[0]["collections"] == "2"
+    assert totals[0]["late_deliveries"] == "1"
+    assert totals[0]["completed_deliveries"] == "1"
+    assert totals[0]["occurrences"] == "1"
+    status = _csv(output_dir / "2026-12-01" / "daily_status.csv")
+    assert [(row["record_type"], row["status"], row["total"]) for row in status] == [
+        ("collection", "collected", "1"),
+        ("collection", "pending", "1"),
+        ("delivery", "delivered", "1"),
+        ("occurrence", "open", "1"),
+    ]
+    assert all(row["region"] == "North" and row["client_code"] == "CL-1" for row in status)
+    performance = _csv(output_dir / "2026-12-01" / "daily_performance.csv")
+    assert len(performance) == 1
+    assert performance[0]["deliveries"] == "1"
+    assert performance[0]["late_rate"] == "1.0000"
+    assert performance[0]["completion_rate"] == "1.0000"
+    stored = rows(
+        "SELECT record_type, code, unit_code, execution_version FROM daily_operations ORDER BY id"
+    )
+    assert [(row["record_type"], row["code"], row["unit_code"]) for row in stored] == [
+        ("collection", "COL-1", ""),
+        ("collection", "COL-2", ""),
+        ("delivery", "DEL-1", "Manaus Hub"),
+        ("occurrence", "OCC-1", ""),
+    ]
+    assert all(row["execution_version"] == result["execution_version"] for row in stored)
+
+
+def test_running_again_replaces_the_date_files(database, rows, write, output_dir, tmp_path):
+    """Running again replaces the written date and keeps the other dates."""
+    _load_fixture(database, tmp_path)
+    build_consolidated(database, str(output_dir), clock=lambda: START)
+    later = build_consolidated(
+        database,
+        str(output_dir),
+        clock=lambda: START + timedelta(minutes=5),
+    )
+    detail = _csv(output_dir / "2026-12-01" / "daily_operations.csv")
+    status = _csv(output_dir / "2026-12-01" / "daily_status.csv")
+    performance = _csv(output_dir / "2026-12-01" / "daily_performance.csv")
+    assert all(row["execution_version"] == later["execution_version"] for row in detail)
+    assert all(row["execution_version"] == later["execution_version"] for row in status)
+    assert all(row["execution_version"] == later["execution_version"] for row in performance)
+    write(
+        "INSERT INTO daily_operations (record_type, code, collection_code, client_code, client_name, unit_code, region, status, operation_date, execution_version) VALUES ('collection', 'OLD', 'OLD', 'CL-9', 'Old', '', 'South', 'pending', '2026-11-01', 'kept')"
+    )
+    kept = build_consolidated(
+        database,
+        str(output_dir),
+        clock=lambda: START + timedelta(minutes=10),
+    )
+    stored = rows(
+        "SELECT operation_date, execution_version FROM daily_operations ORDER BY operation_date, id"
+    )
+    november = [row for row in stored if row["operation_date"] == "2026-11-01"]
+    december = [row for row in stored if row["operation_date"] == "2026-12-01"]
+    assert november == [{"operation_date": "2026-11-01", "execution_version": "kept"}]
+    assert len(december) == 4
+    assert all(row["execution_version"] == kept["execution_version"] for row in december)
+    assert kept["rows_written"] == 4
+
+
+def test_sample_files_file_a_delivery_under_the_collection_date(database, rows, output_dir):
+    """The sample files file a delivery under the collection date."""
+    for name, table in (
+        ("clients.csv", "clients"),
+        ("units.csv", "units"),
+        ("collections.csv", "collections"),
+        ("deliveries.parquet", "deliveries"),
+        ("occurrences.json", "occurrences"),
+    ):
+        attach_file(database, str(RAW / name), table, clock=lambda: START)
+    run_job(database, clock=lambda: START)
+    result = build_consolidated(database, str(output_dir), clock=lambda: START)
+    assert result["rows_read"] == 35
+    assert result["rows_written"] == 22
+    with (RAW / "collections.csv").open(newline="") as handle:
+        collections = list(csv.DictReader(handle))
+    collection = next(row for row in collections if row["collection_code"] == "COL-2401")
+    detail = _csv(output_dir / collection["operation_date"] / "daily_operations.csv")
+    delivery = next(row for row in detail if row["code"] == "DEL-9001")
+    assert delivery["unit_code"] == "Manaus Hub"
+    assert delivery["operation_date"] == collection["operation_date"]
+    assert len(rows("SELECT id FROM daily_operations")) == 22
+    assert collection["operation_date"] != "2026-12-02"
+    assert delivery["region"] == collection["region"]
+
+
+def test_a_group_without_deliveries_leaves_the_rates_empty(database, output_dir, tmp_path):
+    """A group with no deliveries leaves the rates empty."""
+    (tmp_path / "clients.csv").write_text(
+        "client_code,name,segment,city,state,region,active\n"
+        "CL-1,North Market,retail,Manaus,AM,North,true\n"
+    )
+    (tmp_path / "collections.csv").write_text(
+        "collection_code,client_code,region,owner,status,expected_deadline,actual_deadline,operation_date\n"
+        "COL-1,CL-1,North,Marina Costa,collected,2026-12-01,2026-12-01,2026-12-01\n"
+    )
+    attach_file(database, str(tmp_path / "clients.csv"), "clients", clock=lambda: START)
+    attach_file(database, str(tmp_path / "collections.csv"), "collections", clock=lambda: START)
+    run_job(database, clock=lambda: START)
+    build_consolidated(database, str(output_dir), clock=lambda: START)
+    performance = _csv(output_dir / "2026-12-01" / "daily_performance.csv")
+    assert performance[0]["deliveries"] == "0"
+    assert performance[0]["late_rate"] == ""
+    assert performance[0]["completion_rate"] == ""

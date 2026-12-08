@@ -1,8 +1,9 @@
+"""SQLite connection for simple-batch-lane and the migration runner."""
+
 import sqlite3
 from pathlib import Path
 
-# support/migrations/versions, same place audit-rail keeps revisions.
-# Parents first: occurrences reference deliveries.
+# SQL files in support/migrations/versions, in the order the tables depend on each other.
 MIGRATIONS = (
     "001_clients.sql",
     "002_collections.sql",
@@ -30,15 +31,18 @@ TABLES = {
 
 
 def migrations_directory():
+    """Directory of the SQL migration files, resolved from the project root."""
     project_root = Path(__file__).resolve().parents[3]
     return project_root / "support" / "migrations" / "versions"
 
 
 def default_database_path():
+    """SQLite path used when the caller does not pass one."""
     return migrations_directory().parents[2] / "data" / "sqlite" / "lane.sqlite"
 
 
 def default_consolidated_path():
+    """Directory for the consolidated CSV files."""
     return migrations_directory().parents[2] / "data" / "consolidated"
 
 
@@ -52,6 +56,7 @@ def _statements(script):
 
 
 def apply_schema(connection):
+    """Apply each migration not yet recorded in schema_migrations."""
     connection.execute(
         "CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY)"
     )
@@ -73,7 +78,7 @@ def apply_schema(connection):
 
 
 class ConnectionManager:
-    """SQLite connection. Opens a file, applies the migration files, and runs row helpers."""
+    """Open SQLite, apply the schema, and read or write one table at a time."""
 
     def __init__(self, database_path):
         self.database_path = database_path
@@ -81,36 +86,47 @@ class ConnectionManager:
 
     def connect(self):
         if self._connection is None:
-            Path(self.database_path).parent.mkdir(parents=True, exist_ok=True)
-            self._connection = sqlite3.connect(self.database_path)
+            target = str(self.database_path)
+            # A file: URI keeps the shared in-memory database used by the tests.
+            if target.startswith("file:"):
+                self._connection = sqlite3.connect(target, uri=True)
+            else:
+                Path(target).parent.mkdir(parents=True, exist_ok=True)
+                self._connection = sqlite3.connect(target)
             self._connection.row_factory = sqlite3.Row
             self._connection.execute("PRAGMA foreign_keys = ON")
         return self._connection
 
     def execute(self, statement, parameters=None):
+        """Run one SQL statement and return the cursor."""
         self.connect()
         if parameters is None:
             return self._connection.execute(statement)
         return self._connection.execute(statement, parameters)
 
     def query(self, statement, parameters=None):
+        """Read rows and return each one as a dictionary."""
         cursor = self.execute(statement, parameters)
         return [dict(row) for row in cursor.fetchall()]
 
     def commit(self):
+        """Commit the open transaction."""
         self.connect()
         self._connection.commit()
 
     def rollback(self):
+        """Roll back the open transaction when a connection exists."""
         if self._connection is not None:
             self._connection.rollback()
 
     def close(self):
+        """Close the connection."""
         if self._connection is not None:
             self._connection.close()
             self._connection = None
 
     def initialize(self):
+        """Apply the schema and close the connection."""
         self.connect()
         try:
             apply_schema(self._connection)
@@ -122,6 +138,7 @@ class ConnectionManager:
             self.close()
 
     def insert(self, table, values):
+        """Insert one row into a known table and commit."""
         self._require_table(table)
         columns = list(values)
         self._require_columns(columns)
@@ -135,6 +152,7 @@ class ConnectionManager:
             self.close()
 
     def get(self, table, key):
+        """Fetch one row by its primary key."""
         primary_key = self._require_table(table)
         sql = "SELECT * FROM {0} WHERE {1} = ?".format(table, primary_key)
         try:
@@ -146,6 +164,7 @@ class ConnectionManager:
             self.close()
 
     def list_rows(self, table):
+        """List the table rows, ordered by the primary key."""
         primary_key = self._require_table(table)
         sql = "SELECT * FROM {0} ORDER BY {1}".format(table, primary_key)
         try:
@@ -155,6 +174,7 @@ class ConnectionManager:
             self.close()
 
     def update(self, table, key, values):
+        """Update one row by its primary key and commit."""
         primary_key = self._require_table(table)
         columns = list(values)
         self._require_columns(columns)
@@ -169,6 +189,7 @@ class ConnectionManager:
             self.close()
 
     def delete(self, table, key):
+        """Delete one row by its primary key and commit."""
         primary_key = self._require_table(table)
         sql = "DELETE FROM {0} WHERE {1} = ?".format(table, primary_key)
         try:
