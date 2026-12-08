@@ -7,7 +7,7 @@ from domain.enums import RecordType
 from domain.enums import Stage
 from application.use_cases.stage_log import SUCCEEDED
 from application.use_cases.stage_log import insert_stage
-from infrastructure.unit_of_work.sqlite_unit_of_work import SqliteUnitOfWork
+from application.runtime import open_unit_of_work
 
 DETAIL_COLUMNS = (
     "record_type",
@@ -55,7 +55,7 @@ def build_consolidated(database_path, output_directory, clock=None, execution_ve
     stage = stage or Stage.CONSOLIDATED
     started_at = format_utc(clock())
     version = execution_version or started_at
-    with SqliteUnitOfWork(database_path) as unit_of_work:
+    with open_unit_of_work(database_path) as unit_of_work:
         rows_read = unit_of_work.raw_intake.count_valid()
         detail = _detail_rows(
             unit_of_work.daily_operations.list_collections(),
@@ -63,9 +63,7 @@ def build_consolidated(database_path, output_directory, clock=None, execution_ve
             unit_of_work.daily_operations.list_occurrences(),
             version,
         )
-        dates = []
-        if detail:
-            dates = _write_dates(unit_of_work.daily_operations, Path(output_directory), detail, version)
+        dates = _replace_dates(unit_of_work.daily_operations, detail)
         finished_at = format_utc(clock())
         written = len(detail)
         insert_stage(
@@ -80,6 +78,8 @@ def build_consolidated(database_path, output_directory, clock=None, execution_ve
             0,
         )
         unit_of_work.commit()
+    if detail:
+        _write_files(Path(output_directory), detail, version)
     return {
         "rows_read": rows_read,
         "rows_written": written,
@@ -140,12 +140,26 @@ def _line(record_type, code, collection_code, source, status, version):
     }
 
 
-def _write_dates(daily_operations, output_directory, detail, version):
+def _grouped(detail):
     by_date = {}
     for row in detail:
         by_date.setdefault(row["operation_date"], []).append(row)
+    return by_date
+
+
+def _replace_dates(daily_operations, detail):
+    if not detail:
+        return []
+    by_date = _grouped(detail)
     dates = sorted(by_date)
     for day in dates:
+        daily_operations.replace_date(day, by_date[day])
+    return dates
+
+
+def _write_files(output_directory, detail, version):
+    by_date = _grouped(detail)
+    for day in sorted(by_date):
         folder = output_directory / day
         folder.mkdir(parents=True, exist_ok=True)
         rows = by_date[day]
@@ -153,8 +167,6 @@ def _write_dates(daily_operations, output_directory, detail, version):
         _write_csv(folder / "daily_totals.csv", TOTAL_COLUMNS, _totals(rows, version))
         _write_csv(folder / "daily_status.csv", STATUS_COLUMNS, _status_totals(rows, version))
         _write_csv(folder / "daily_performance.csv", PERFORMANCE_COLUMNS, _performance(rows, version))
-        daily_operations.replace_date(day, rows)
-    return dates
 
 
 def _totals(rows, version):

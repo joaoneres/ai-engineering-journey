@@ -1,4 +1,4 @@
-from interfaces.cli.store import rows
+from application.queries.browse import list_records
 from interfaces.cli.style import console
 from interfaces.cli.style import section
 from interfaces.cli.style import warning
@@ -17,7 +17,7 @@ COLUMNS = (
 
 def run(database_path):
     section("List collections")
-    found = rows(database_path, "SELECT * FROM collections ORDER BY id")
+    found = list_records(database_path, "collections")
     if not found:
         warning("No collections found.")
         return

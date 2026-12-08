@@ -11,6 +11,9 @@ class RawIntakeRepository(Protocol):
     def list_queue(self, as_of):
         ...
 
+    def list_all(self, status=None):
+        ...
+
     def list_pending_for(self, target_table):
         ...
 

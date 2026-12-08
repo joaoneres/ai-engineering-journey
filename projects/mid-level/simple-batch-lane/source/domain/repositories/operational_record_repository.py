@@ -7,3 +7,6 @@ class OperationalRecordRepository(Protocol):
 
     def insert(self, table, values):
         ...
+
+    def list_all(self, table):
+        ...

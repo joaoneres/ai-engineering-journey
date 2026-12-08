@@ -60,6 +60,11 @@ class SqliteDailyOperationsRepository:
     def __init__(self, manager):
         self._manager = manager
 
+    def list_all(self):
+        return self._manager.query(
+            "SELECT * FROM daily_operations ORDER BY operation_date, id"
+        )
+
     def list_collections(self):
         return self._manager.query(_COLLECTIONS)
 

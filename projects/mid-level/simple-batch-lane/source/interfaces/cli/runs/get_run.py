@@ -1,5 +1,5 @@
 from interfaces.cli.records import choose
-from interfaces.cli.store import rows
+from application.queries.browse import list_runs
 from interfaces.cli.style import console
 from interfaces.cli.style import section
 from interfaces.cli.tables import detail
@@ -7,7 +7,7 @@ from interfaces.cli.tables import detail
 
 def run(database_path):
     section("Get run")
-    found = rows(database_path, "SELECT * FROM run_log ORDER BY id")
+    found = list_runs(database_path)
     chosen = choose(
         "Run",
         found,

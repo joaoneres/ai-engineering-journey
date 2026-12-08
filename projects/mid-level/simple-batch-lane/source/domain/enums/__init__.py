@@ -7,6 +7,7 @@ from .parse_enum import parse_enum
 from .record_type import RecordType
 from .region import Region
 from .run_status import RunStatus
+from .source_format import SourceFormat
 from .stage import Stage
 
 __all__ = [
@@ -18,6 +19,7 @@ __all__ = [
     "RecordType",
     "Region",
     "RunStatus",
+    "SourceFormat",
     "Stage",
     "parse_enum",
 ]

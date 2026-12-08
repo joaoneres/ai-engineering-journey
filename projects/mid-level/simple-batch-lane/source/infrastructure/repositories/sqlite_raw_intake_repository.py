@@ -63,6 +63,14 @@ class SqliteRawIntakeRepository:
             return self._manager.query(_PENDING)
         return self._manager.query(_ELIGIBLE, [as_of])
 
+    def list_all(self, status=None):
+        if status is None:
+            return self._manager.query("SELECT * FROM raw_intake ORDER BY id")
+        return self._manager.query(
+            "SELECT * FROM raw_intake WHERE status = ? ORDER BY id",
+            [status],
+        )
+
     def list_pending_for(self, target_table):
         self._require_destination(target_table)
         return self._manager.query(

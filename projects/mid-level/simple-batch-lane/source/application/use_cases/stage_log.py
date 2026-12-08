@@ -1,6 +1,6 @@
 from domain.clock import duration_ms
 from domain.enums import RunStatus
-from infrastructure.unit_of_work.sqlite_unit_of_work import SqliteUnitOfWork
+from application.runtime import open_unit_of_work
 
 
 def insert_stage(run_log, stage, status, version, started_at, finished_at, rows_read, rows_written, rows_rejected, detail=None):
@@ -19,7 +19,7 @@ def insert_stage(run_log, stage, status, version, started_at, finished_at, rows_
 
 
 def record_stage(database_path, stage, status, version, started_at, finished_at, rows_read, rows_written, rows_rejected, detail=None):
-    with SqliteUnitOfWork(database_path) as unit_of_work:
+    with open_unit_of_work(database_path) as unit_of_work:
         insert_stage(
             unit_of_work.run_log,
             stage,

@@ -1,5 +1,5 @@
 from interfaces.cli.records import choose
-from interfaces.cli.store import rows
+from application.queries.browse import list_intake
 from interfaces.cli.style import console
 from interfaces.cli.style import section
 from interfaces.cli.tables import detail
@@ -7,7 +7,7 @@ from interfaces.cli.tables import detail
 
 def run(database_path):
     section("Get intake row")
-    found = rows(database_path, "SELECT * FROM raw_intake ORDER BY id")
+    found = list_intake(database_path)
     chosen = choose(
         "Intake row",
         found,

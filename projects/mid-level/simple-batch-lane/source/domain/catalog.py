@@ -12,6 +12,22 @@ Parent = namedtuple("Parent", ["payload", "parent_table", "child_column", "requi
 
 DESTINATIONS = ("clients", "units", "collections", "deliveries", "occurrences")
 
+
+def queue_rank(table):
+    try:
+        return DESTINATIONS.index(table)
+    except ValueError:
+        return len(DESTINATIONS)
+
+
+def child_links(parent_table):
+    links = []
+    for table, spec in SPEC.items():
+        for parent in spec["parents"]:
+            if parent.parent_table == parent_table:
+                links.append((table, parent.payload))
+    return links
+
 SPEC = {
     "clients": {
         "code": "client_code",

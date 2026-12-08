@@ -13,3 +13,6 @@ class DailyOperationsRepository(Protocol):
 
     def replace_date(self, day, rows):
         ...
+
+    def list_all(self):
+        ...

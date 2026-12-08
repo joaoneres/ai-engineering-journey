@@ -1,7 +1,6 @@
 from questionary import Separator
 
-from domain.exceptions import FileRefusal
-from domain.exceptions import ValidationError
+from domain.exceptions import DomainError
 from infrastructure.databases.sqlite import default_database_path
 from interfaces.cli.clients import get_client
 from interfaces.cli.clients import list_clients
@@ -93,7 +92,7 @@ def run(database_path=None):
             action(database_path)
         except KeyboardInterrupt:
             warning("Operation cancelled.")
-        except (ValidationError, FileRefusal) as caught:
+        except DomainError as caught:
             error(str(caught))
         except Exception as caught:
             error(str(caught))

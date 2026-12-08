@@ -4,11 +4,10 @@ from pathlib import Path
 
 from domain.catalog import DESTINATIONS
 from domain.clock import format_utc, utc_now
+from domain.enums import SourceFormat
 from domain.exceptions import FileRefusal
 from infrastructure.files.read_records import read_records
-from infrastructure.unit_of_work.sqlite_unit_of_work import SqliteUnitOfWork
-
-FORMATS = {"csv": "csv", "json": "json", "parquet": "parquet"}
+from application.runtime import open_unit_of_work
 
 
 def attach_file(database_path, file_path, target_table, clock=None):
@@ -17,10 +16,12 @@ def attach_file(database_path, file_path, target_table, clock=None):
             "target table must be clients, units, collections, deliveries, or occurrences"
         )
     path = Path(file_path)
-    source_format = FORMATS.get(path.suffix.lower().lstrip("."))
+    source_format = SourceFormat.from_suffix(path.suffix)
     if source_format is None:
         suffix = path.suffix.lower().lstrip(".") or "(none)"
-        raise FileRefusal("extension '{0}' is not csv, json, or parquet".format(suffix))
+        raise FileRefusal(
+            "extension '{0}' is not {1}".format(suffix, SourceFormat.accepted_label())
+        )
     if not path.is_file():
         raise FileRefusal("file not found: {0}".format(file_path))
 
@@ -30,12 +31,12 @@ def attach_file(database_path, file_path, target_table, clock=None):
     for index, record in enumerate(records):
         pending.append({
             "source_file": str(file_path),
-            "source_format": source_format,
+            "source_format": source_format.value,
             "raw_payload": json.dumps(record, ensure_ascii=False, sort_keys=True),
             "ingested_at": format_utc(moment + timedelta(microseconds=index)),
             "target_table": target_table,
         })
-    with SqliteUnitOfWork(database_path) as unit_of_work:
+    with open_unit_of_work(database_path) as unit_of_work:
         unit_of_work.raw_intake.add_pending(pending)
         unit_of_work.commit()
     return len(records)

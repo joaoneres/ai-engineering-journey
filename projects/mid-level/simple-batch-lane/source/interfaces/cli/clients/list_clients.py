@@ -1,4 +1,4 @@
-from interfaces.cli.store import rows
+from application.queries.browse import list_records
 from interfaces.cli.style import console
 from interfaces.cli.style import section
 from interfaces.cli.style import warning
@@ -9,7 +9,7 @@ COLUMNS = ("id", "client_code", "name", "segment", "city", "state", "region", "a
 
 def run(database_path):
     section("List clients")
-    found = rows(database_path, "SELECT * FROM clients ORDER BY id")
+    found = list_records(database_path, "clients")
     if not found:
         warning("No clients found.")
         return

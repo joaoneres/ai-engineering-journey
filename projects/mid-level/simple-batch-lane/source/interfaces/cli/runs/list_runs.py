@@ -1,4 +1,4 @@
-from interfaces.cli.store import rows
+from application.queries.browse import list_runs
 from interfaces.cli.style import console
 from interfaces.cli.style import section
 from interfaces.cli.style import warning
@@ -20,7 +20,7 @@ COLUMNS = (
 
 def run(database_path):
     section("Run log")
-    found = rows(database_path, "SELECT * FROM run_log ORDER BY id")
+    found = list_runs(database_path)
     if not found:
         warning("No runs found.")
         return

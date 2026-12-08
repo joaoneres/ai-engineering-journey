@@ -1,4 +1,4 @@
-from interfaces.cli.store import rows
+from application.queries.browse import list_intake
 from interfaces.cli.style import console
 from interfaces.cli.style import section
 from interfaces.cli.style import select
@@ -20,13 +20,9 @@ def run(database_path):
     section("List intake rows")
     status = select("Status", ["All", "pending", "valid", "rejected"])
     if status == "All":
-        found = rows(database_path, "SELECT * FROM raw_intake ORDER BY id")
+        found = list_intake(database_path)
     else:
-        found = rows(
-            database_path,
-            "SELECT * FROM raw_intake WHERE status = ? ORDER BY id",
-            [status],
-        )
+        found = list_intake(database_path, status)
     if not found:
         warning("No intake rows found.")
         return

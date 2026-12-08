@@ -1,4 +1,4 @@
-from interfaces.cli.store import rows
+from application.queries.browse import list_daily_operations
 from interfaces.cli.style import console
 from interfaces.cli.style import section
 from interfaces.cli.style import warning
@@ -18,7 +18,7 @@ COLUMNS = (
 
 def run(database_path):
     section("List daily operations")
-    found = rows(database_path, "SELECT * FROM daily_operations ORDER BY operation_date, id")
+    found = list_daily_operations(database_path)
     if not found:
         warning("No daily operations found.")
         return

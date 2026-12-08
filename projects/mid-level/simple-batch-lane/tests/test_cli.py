@@ -1,13 +1,13 @@
 import unittest
 
-from domain.exceptions import ValidationError
+from domain.exceptions import NotFound
 from interfaces.cli.records import choose
 from interfaces.cli.tables import grid
 
 
 class CliTest(unittest.TestCase):
     def test_choose_refuses_an_empty_list(self):
-        with self.assertRaises(ValidationError):
+        with self.assertRaises(NotFound):
             choose("Client", [], lambda row: "x")
 
     def test_grid_keeps_the_requested_columns(self):

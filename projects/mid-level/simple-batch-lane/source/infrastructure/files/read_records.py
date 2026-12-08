@@ -6,17 +6,20 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from domain.enums import SourceFormat
 from domain.exceptions import FileRefusal
 
 
 def read_records(path, source_format):
-    if source_format == "csv":
+    if source_format == SourceFormat.CSV:
         return _read_csv(path)
-    if source_format == "json":
+    if source_format == SourceFormat.JSON:
         return _read_json(path)
-    if source_format == "parquet":
+    if source_format == SourceFormat.PARQUET:
         return _read_parquet(path)
-    raise FileRefusal("extension '{0}' is not csv, json, or parquet".format(source_format))
+    raise FileRefusal(
+        "extension '{0}' is not {1}".format(source_format, SourceFormat.accepted_label())
+    )
 
 
 def _read_csv(path):

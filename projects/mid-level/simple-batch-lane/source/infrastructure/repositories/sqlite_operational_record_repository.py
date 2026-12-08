@@ -16,6 +16,10 @@ class SqliteOperationalRecordRepository:
             return None
         return rows[0]["id"]
 
+    def list_all(self, table):
+        self._code_column(table)
+        return self._manager.query("SELECT * FROM {0} ORDER BY id".format(table))
+
     def insert(self, table, values):
         self._code_column(table)
         columns = list(values)
