@@ -1,6 +1,9 @@
 .claude/
 docs/
 .docs/
+__pycache__/
+*.py[cod]
+.pytest_cache/
 quest/*/local/
 projects/mid-level/simple-batch-lane/data/sqlite/*.sqlite
 projects/mid-level/simple-batch-lane/data/consolidated/**/*.csv
