@@ -1,3 +1,6 @@
+from application.use_cases.alerts import STAGE_ATTEMPTS
+from application.use_cases.alerts import alert_failure
+from application.use_cases.alerts import alert_volume
 from application.use_cases.build_consolidated import build_consolidated
 from application.use_cases.run_job import run_job
 from application.use_cases.stage_log import FAILED
@@ -127,34 +130,48 @@ def _audit_stage(database_path, version, clock, stages, failed, detail=None):
 
 
 def _run_stage(database_path, stage, version, clock, action):
+    last_error = None
     started_at = format_utc(clock())
-    try:
-        result = action()
-    except Exception as error:
-        finished_at = format_utc(clock())
-        record_stage(
-            database_path,
+    for attempt in range(1, STAGE_ATTEMPTS + 1):
+        started_at = format_utc(clock())
+        try:
+            result = action()
+        except Exception as error:
+            last_error = error
+            alert_failure(stage, attempt, str(error))
+            if attempt < STAGE_ATTEMPTS:
+                continue
+            finished_at = format_utc(clock())
+            record_stage(
+                database_path,
+                stage,
+                FAILED,
+                version,
+                started_at,
+                finished_at,
+                0,
+                0,
+                0,
+                str(error),
+            )
+            return _view(stage.value, started_at, finished_at, 0, 0, 0, FAILED.value, str(error)), True
+        alert_volume(
             stage,
-            FAILED,
-            version,
-            started_at,
-            finished_at,
-            0,
-            0,
-            0,
-            str(error),
+            result["rows_read"],
+            result["rows_rejected"],
+            result.get("rows_delayed", 0),
         )
-        return _view(stage.value, started_at, finished_at, 0, 0, 0, FAILED.value, str(error)), True
-    return _view(
-        stage.value,
-        result["started_at"],
-        result["finished_at"],
-        result["rows_read"],
-        result["rows_written"],
-        result["rows_rejected"],
-        "succeeded",
-        None,
-    ), False
+        return _view(
+            stage.value,
+            result["started_at"],
+            result["finished_at"],
+            result["rows_read"],
+            result["rows_written"],
+            result["rows_rejected"],
+            "succeeded",
+            None,
+        ), False
+    raise RuntimeError(str(last_error))
 
 
 def _view(stage, started_at, finished_at, rows_read, rows_written, rows_rejected, status, detail):

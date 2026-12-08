@@ -1,8 +1,10 @@
 """Tests the pipeline: the queue pass, then the consolidated output."""
 
+import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from application.use_cases.alerts import STAGE_ATTEMPTS
 from application.use_cases.attach_file import attach_file
 from application.use_cases.run_pipeline import run_pipeline
 
@@ -50,11 +52,13 @@ def test_pipeline_runs_the_queue_pass_and_then_consolidates(database, rows, outp
     assert not Path(output_dir).exists()
 
 
-def test_a_failed_queue_pass_does_not_consolidate(database, rows, output_dir):
-    """A failed queue pass does not call consolidation."""
+def test_a_failed_queue_pass_retries_then_does_not_consolidate(database, rows, output_dir, capsys):
+    """A failed queue pass retries, then does not call consolidation."""
     calls = []
+    attempts = []
 
     def fail_queue(*args, **kwargs):
+        attempts.append(1)
         raise RuntimeError("disk full")
 
     def consolidate(*args, **kwargs):
@@ -69,6 +73,9 @@ def test_a_failed_queue_pass_does_not_consolidate(database, rows, output_dir):
     )
     assert result["stopped"]
     assert calls == []
+    assert len(attempts) == STAGE_ATTEMPTS
+    alerts = [json.loads(line) for line in capsys.readouterr().err.splitlines() if '"alert"' in line]
+    assert [row["alert"] for row in alerts] == ["failed"] * STAGE_ATTEMPTS
     assert [stage["stage"] for stage in result["stages"]] == ["queue_pass", "audit"]
     assert result["stages"][0]["status"] == "failed"
     assert result["stages"][0]["detail"] == "disk full"
@@ -85,3 +92,73 @@ def test_a_failed_queue_pass_does_not_consolidate(database, rows, output_dir):
             "detail": "disk full",
         },
     ]
+
+
+def test_a_stage_retries_and_then_succeeds(database, output_dir):
+    """A stage that fails once is retried and the pipeline continues."""
+    attempts = []
+
+    def flaky_queue(*args, **kwargs):
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise RuntimeError("lock")
+        return {
+            "started_at": "2026-12-07T21:00:00.000000Z",
+            "finished_at": "2026-12-07T21:00:00.000000Z",
+            "rows_read": 0,
+            "rows_written": 0,
+            "rows_rejected": 0,
+        }
+
+    def consolidate(*args, **kwargs):
+        return {
+            "started_at": "2026-12-07T21:00:00.000000Z",
+            "finished_at": "2026-12-07T21:00:00.000000Z",
+            "rows_read": 0,
+            "rows_written": 0,
+            "rows_rejected": 0,
+        }
+
+    result = run_pipeline(
+        database,
+        str(output_dir),
+        clock=lambda: START,
+        queue_pass=flaky_queue,
+        consolidate=consolidate,
+    )
+    assert not result["stopped"]
+    assert len(attempts) == 2
+
+
+def test_rejected_majority_emits_a_volume_alert(database, output_dir, capsys):
+    """More than half rejected rows emit a volume alert and the run continues."""
+    def reject_most(*args, **kwargs):
+        return {
+            "started_at": "2026-12-07T21:00:00.000000Z",
+            "finished_at": "2026-12-07T21:00:00.000000Z",
+            "rows_read": 10,
+            "rows_written": 2,
+            "rows_rejected": 8,
+            "rows_delayed": 0,
+        }
+
+    def consolidate(*args, **kwargs):
+        return {
+            "started_at": "2026-12-07T21:00:00.000000Z",
+            "finished_at": "2026-12-07T21:00:00.000000Z",
+            "rows_read": 2,
+            "rows_written": 0,
+            "rows_rejected": 0,
+        }
+
+    result = run_pipeline(
+        database,
+        str(output_dir),
+        clock=lambda: START,
+        queue_pass=reject_most,
+        consolidate=consolidate,
+    )
+    assert not result["stopped"]
+    alerts = [json.loads(line) for line in capsys.readouterr().err.splitlines() if '"alert": "volume"' in line]
+    assert alerts[0]["stage"] == "queue_pass"
+    assert alerts[0]["rows_rejected"] == 8
