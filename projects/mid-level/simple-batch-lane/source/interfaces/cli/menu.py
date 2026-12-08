@@ -19,6 +19,8 @@ from interfaces.cli.occurrences import list_occurrences
 from interfaces.cli.pipeline import run_pipeline
 from interfaces.cli.runs import get_run
 from interfaces.cli.runs import list_runs
+from interfaces.cli.units import get_unit
+from interfaces.cli.units import list_units
 from interfaces.cli.style import error
 from interfaces.cli.style import section
 from interfaces.cli.style import select
@@ -38,6 +40,9 @@ _MENU = [
     Separator("Clients"),
     ("List clients", list_clients.run),
     ("Get client", get_client.run),
+    Separator("Units"),
+    ("List units", list_units.run),
+    ("Get unit", get_unit.run),
     Separator("Collections"),
     ("List collections", list_collections.run),
     ("Get collection", get_collection.run),

@@ -680,6 +680,81 @@
         <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
         <span>Inside each file the order is collections, then deliveries, then occurrences, and within each group code is alphabetical.</span>
       </li>
+      <li>
+        <span class="decision-label">Decision 86</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The status cut is a new file, daily_status.csv, in the same date folder. daily_totals.csv stays as it is.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 87</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Each daily_status row has operation_date, region, client_code, record_type, status, total, and execution_version.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 88</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The status value is the collection status, the delivery final_status, or the occurrence resolution_status.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 89</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The region and client on a daily_status row come from the collection.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 90</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Running the command again replaces daily_status.csv along with the other two files for that date.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 91</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>units is a destination table. The person attaches a file and chooses units. A unit row has no parent.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 92</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A unit has unit_code and region. unit_code is the text already carried on the delivery, such as Manaus Hub. Region uses the same five names as the other tables.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 93</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>delivery.unit is the unit code. A missing unit keeps the delivery pending and uses the same retry as a missing client. A duplicate unit code is rejected with no retry.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 94</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The queue runs clients, then units, then collections, then deliveries, then occurrences.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 95</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A delivery row in daily_operations.csv gains unit_code. Collection and occurrence rows leave that column empty. A unit region that differs from the collection region does not reject the row. The row region stays the collection region.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 96</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Daily performance is a new file, daily_performance.csv, in the same date folder. daily_totals.csv stays a count file.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 97</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Each daily_performance row has operation_date, region, client_code, deliveries, late_rate, completion_rate, and execution_version. The grain is operation date, region, and client.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 98</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>late_rate is late deliveries divided by deliveries. completion_rate is deliveries with final_status delivered divided by deliveries. A delivery that is both late and delivered counts in both rates.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 99</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A group with no deliveries leaves both rates empty.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 100</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Each rate is written with four decimal places. Running the command again replaces daily_performance.csv along with the other files for that date.</span>
+      </li>
     </ol>
   </main>
 </body>

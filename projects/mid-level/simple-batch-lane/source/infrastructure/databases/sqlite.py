@@ -12,11 +12,13 @@ MIGRATIONS = (
     "006_raw_intake_queue.sql",
     "007_run_log.sql",
     "008_run_log_stage.sql",
+    "009_units.sql",
 )
 
 # Lookups use the business code. Foreign keys use the integer id.
 TABLES = {
     "clients": "client_code",
+    "units": "unit_code",
     "collections": "collection_code",
     "deliveries": "delivery_id",
     "occurrences": "occurrence_id",

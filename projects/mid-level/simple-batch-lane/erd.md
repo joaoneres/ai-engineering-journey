@@ -6,10 +6,12 @@ Foreign keys come from `support/migrations/versions/`. Each table has an integer
 erDiagram
     clients ||--o{ collections : "client_id"
     clients ||--o{ deliveries : "client_id"
+    units ||--o{ deliveries : "unit_id"
     collections ||--o{ deliveries : "collection_id"
     collections ||--o{ occurrences : "collection_id"
     deliveries |o--o{ occurrences : "delivery_id"
     raw_intake ||--o| clients : "feeds"
+    raw_intake ||--o| units : "feeds"
     raw_intake ||--o| collections : "feeds"
     raw_intake ||--o| deliveries : "feeds"
     raw_intake ||--o| occurrences : "feeds"
@@ -39,6 +41,12 @@ erDiagram
         INTEGER active
     }
 
+    units {
+        INTEGER id PK
+        TEXT unit_code UK
+        TEXT region
+    }
+
     collections {
         INTEGER id PK
         TEXT collection_code UK
@@ -58,6 +66,7 @@ erDiagram
         INTEGER client_id FK
         TEXT region
         TEXT unit
+        INTEGER unit_id FK
         TEXT channel
         TEXT delivered_at
         TEXT original_deadline
@@ -86,6 +95,6 @@ erDiagram
 
 `|o` is the optional marker. `deliveries |o--o{ occurrences` uses it because `occurrences.delivery_id` may be empty.
 
-`||--o|` means one intake row becomes zero or one relational row. `raw_intake` feeds `clients`, `collections`, `deliveries`, and `occurrences`. Those four lines are the pipeline. They are not foreign keys. `target_table` says which table receives the row. A missing parent keeps the row pending. A rejected row keeps `rejection_reason`.
+`||--o|` means one intake row becomes zero or one relational row. `raw_intake` feeds `clients`, `units`, `collections`, `deliveries`, and `occurrences`. Those four lines are the pipeline. They are not foreign keys. `target_table` says which table receives the row. A missing parent keeps the row pending. A rejected row keeps `rejection_reason`.
 
 `run_log` is one row per job pass. It stores `rows_read`, `rows_written`, `rows_rejected`, `started_at`, `finished_at`, and `execution_version`. It has no foreign key.

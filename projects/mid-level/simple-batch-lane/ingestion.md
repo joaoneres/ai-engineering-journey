@@ -8,6 +8,7 @@ flowchart TD
     pending["raw_intake: pending, attempt 0"]
     run["run: one pass over eligible pending rows"]
     clients["clients, newest ingested_at first"]
+    units["units"]
     collections["collections"]
     deliveries["deliveries"]
     occurrences["occurrences"]
@@ -19,7 +20,8 @@ flowchart TD
     attach --> pending
     pending --> run
     run --> clients
-    clients --> collections
+    clients --> units
+    units --> collections
     collections --> deliveries
     deliveries --> occurrences
     occurrences --> valid
@@ -30,4 +32,4 @@ flowchart TD
     rejected --> log
 ```
 
-Eligible means `status` is `pending` and `next_eligible_at` is empty or already past. Inside a pass the groups run in this order: clients, collections, deliveries, occurrences. Inside a group, the newest `ingested_at` goes first. A row that stays pending is counted in `rows_read` and left out of `rows_written` and `rows_rejected`. `execution_version` is that pass's `started_at`.
+Eligible means `status` is `pending` and `next_eligible_at` is empty or already past. Inside a pass the groups run in this order: clients, units, collections, deliveries, occurrences. Inside a group, the newest `ingested_at` goes first. A row that stays pending is counted in `rows_read` and left out of `rows_written` and `rows_rejected`. `execution_version` is that pass's `started_at`.

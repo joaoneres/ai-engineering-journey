@@ -27,18 +27,21 @@ class CycleTest(unittest.TestCase):
         attach_file(self.database, str(RAW / "deliveries.parquet"), "deliveries", clock=lambda: START)
         attach_file(self.database, str(RAW / "collections.csv"), "collections", clock=lambda: START)
         attach_file(self.database, str(RAW / "clients.csv"), "clients", clock=lambda: START)
+        attach_file(self.database, str(RAW / "units.csv"), "units", clock=lambda: START)
         result = run_job(self.database, clock=lambda: START + timedelta(minutes=1))
         self.assertEqual(result["rows_read"], result["rows_written"] + result["rows_rejected"])
         self.assertEqual(result["execution_version"], result["started_at"])
         self.assertEqual(result["rows_rejected"], 0)
         counts = self._counts()
         self.assertEqual(counts["clients"], 8)
+        self.assertEqual(counts["units"], 5)
         self.assertEqual(counts["collections"], 10)
         self.assertEqual(counts["deliveries"], 6)
         self.assertEqual(counts["occurrences"], 6)
         client = self._rows("SELECT active FROM clients WHERE client_code = 'CL-1001'")[0]
         self.assertEqual(client["active"], 1)
-        delivery = self._rows("SELECT late, success FROM deliveries WHERE delivery_id = 'DEL-9001'")[0]
+        delivery = self._rows("SELECT late, success, unit_id FROM deliveries WHERE delivery_id = 'DEL-9001'")[0]
+        self.assertIsNotNone(delivery["unit_id"])
         self.assertEqual(delivery["late"], 0)
         self.assertEqual(delivery["success"], 1)
         intake = self._rows("SELECT status, rejection_reason, next_eligible_at FROM raw_intake")
@@ -97,6 +100,32 @@ class CycleTest(unittest.TestCase):
         self.assertEqual(duplicate["rows_written"], 0)
         self.assertEqual(duplicate["rows_rejected"], 1)
         self.assertEqual(self._counts()["clients"], 1)
+
+    def test_missing_unit_stays_pending(self):
+        folder = Path(self.directory.name)
+        (folder / "clients.csv").write_text(
+            "client_code,name,segment,city,state,region,active\n"
+            "CL-1,North Market,retail,Manaus,AM,North,true\n"
+        )
+        (folder / "collections.csv").write_text(
+            "collection_code,client_code,region,owner,status,expected_deadline,actual_deadline,operation_date\n"
+            "COL-1,CL-1,North,Marina Costa,collected,2026-12-01,2026-12-01,2026-12-01\n"
+        )
+        (folder / "deliveries.csv").write_text(
+            "delivery_id,collection_code,client_code,region,unit,channel,delivered_at,original_deadline,final_status,late,success\n"
+            "DEL-1,COL-1,CL-1,North,Unknown Hub,road,2026-12-01,2026-12-01,delivered,false,true\n"
+        )
+        attach_file(self.database, str(folder / "clients.csv"), "clients", clock=lambda: START)
+        attach_file(self.database, str(folder / "collections.csv"), "collections", clock=lambda: START)
+        attach_file(self.database, str(folder / "deliveries.csv"), "deliveries", clock=lambda: START)
+        result = run_job(self.database, clock=lambda: START)
+        self.assertEqual(result["rows_written"], 2)
+        self.assertEqual(result["rows_rejected"], 0)
+        waiting = self._rows("SELECT status, attempt_count, rejection_reason FROM raw_intake WHERE target_table = 'deliveries'")[0]
+        self.assertEqual(waiting["status"], "pending")
+        self.assertEqual(waiting["attempt_count"], 1)
+        self.assertEqual(waiting["rejection_reason"], "parent not found: unit Unknown Hub")
+        self.assertEqual(self._counts()["deliveries"], 0)
 
     def test_value_outside_an_enum_is_rejected(self):
         folder = Path(self.directory.name)
@@ -164,7 +193,7 @@ class CycleTest(unittest.TestCase):
     def _counts(self):
         return {
             name: self._rows("SELECT COUNT(*) AS count FROM {0}".format(name))[0]["count"]
-            for name in ("clients", "collections", "deliveries", "occurrences")
+            for name in ("clients", "units", "collections", "deliveries", "occurrences")
         }
 
     def _rows(self, statement):

@@ -10,7 +10,7 @@ from domain.enums import Region
 Field = namedtuple("Field", ["name", "kind", "required"])
 Parent = namedtuple("Parent", ["payload", "parent_table", "child_column", "required"])
 
-DESTINATIONS = ("clients", "collections", "deliveries", "occurrences")
+DESTINATIONS = ("clients", "units", "collections", "deliveries", "occurrences")
 
 SPEC = {
     "clients": {
@@ -23,6 +23,14 @@ SPEC = {
             Field("state", "text", True),
             Field("region", Region, True),
             Field("active", "bool", True),
+        ),
+        "parents": (),
+    },
+    "units": {
+        "code": "unit_code",
+        "fields": (
+            Field("unit_code", "text", True),
+            Field("region", Region, True),
         ),
         "parents": (),
     },
@@ -57,6 +65,7 @@ SPEC = {
         "parents": (
             Parent("collection_code", "collections", "collection_id", True),
             Parent("client_code", "clients", "client_id", True),
+            Parent("unit", "units", "unit_id", True),
         ),
     },
     "occurrences": {

@@ -11,6 +11,7 @@ COLUMNS = (
     "client_id",
     "region",
     "unit",
+    "unit_id",
     "final_status",
     "late",
     "success",

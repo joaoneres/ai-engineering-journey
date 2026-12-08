@@ -18,10 +18,11 @@ WHERE status = 'pending'
   AND (next_eligible_at IS NULL OR next_eligible_at <= ?)
 ORDER BY CASE target_table
     WHEN 'clients' THEN 0
-    WHEN 'collections' THEN 1
-    WHEN 'deliveries' THEN 2
-    WHEN 'occurrences' THEN 3
-    ELSE 4
+    WHEN 'units' THEN 1
+    WHEN 'collections' THEN 2
+    WHEN 'deliveries' THEN 3
+    WHEN 'occurrences' THEN 4
+    ELSE 5
 END,
 ingested_at DESC
 """

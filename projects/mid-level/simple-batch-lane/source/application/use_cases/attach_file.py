@@ -26,7 +26,7 @@ INSERT INTO raw_intake (
 def attach_file(database_path, file_path, target_table, clock=None):
     if target_table not in DESTINATIONS:
         raise FileRefusal(
-            "target table must be clients, collections, deliveries, or occurrences"
+            "target table must be clients, units, collections, deliveries, or occurrences"
         )
     path = Path(file_path)
     source_format = FORMATS.get(path.suffix.lower().lstrip("."))
