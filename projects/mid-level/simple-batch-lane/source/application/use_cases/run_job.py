@@ -9,56 +9,65 @@ from domain.enums.parse_enum import parse_enum
 from domain.exceptions import ValidationError
 from application.use_cases.stage_log import SUCCEEDED
 from application.use_cases.stage_log import insert_stage
-from infrastructure.databases.sqlite import TABLES, ConnectionManager
+from infrastructure.unit_of_work.sqlite_unit_of_work import SqliteUnitOfWork
 
-QUEUE = """
-SELECT *
-FROM raw_intake
-WHERE status = 'pending'
-  AND (next_eligible_at IS NULL OR next_eligible_at <= ?)
-ORDER BY CASE target_table
-    WHEN 'clients' THEN 0
-    WHEN 'units' THEN 1
-    WHEN 'collections' THEN 2
-    WHEN 'deliveries' THEN 3
-    WHEN 'occurrences' THEN 4
-    ELSE 5
-END,
-ingested_at DESC
-"""
+# A new parent id wakes pending children that cite it, even when their wait has not elapsed.
+CHILD_LINKS = {
+    "clients": (("collections", "client_code"), ("deliveries", "client_code")),
+    "units": (("deliveries", "unit"),),
+    "collections": (("deliveries", "collection_code"), ("occurrences", "collection_code")),
+    "deliveries": (("occurrences", "delivery_id"),),
+}
+TABLE_RANK = {name: index for index, name in enumerate(DESTINATIONS)}
 
 
-def run_job(database_path, clock=None, execution_version=None, stage=None):
+def run_sync(database_path, clock=None, execution_version=None):
+    return run_job(
+        database_path,
+        clock=clock,
+        execution_version=execution_version,
+        stage=Stage.SYNC,
+        pending=True,
+    )
+
+
+def run_job(database_path, clock=None, execution_version=None, stage=None, pending=False):
     clock = clock or utc_now
-    stage = stage or Stage.QUEUE_PASS
+    if stage is None:
+        stage = Stage.SYNC if pending else Stage.QUEUE_PASS
     started = clock()
     started_at = format_utc(started)
     version = execution_version or started_at
-    manager = ConnectionManager(database_path)
     rows_read = 0
     rows_written = 0
     rows_rejected = 0
     rows_pending = 0
-    try:
-        manager.initialize()
-        rows = manager.query(QUEUE, [started_at])
-        for row in rows:
+    with SqliteUnitOfWork(database_path) as unit_of_work:
+        work = unit_of_work.raw_intake.list_queue(None if pending else started_at)
+        index = 0
+        while index < len(work):
+            row = work[index]
+            index += 1
             rows_read += 1
-            outcome = _apply_row(manager, row, started)
+            outcome = _apply_row(unit_of_work, row, started)
+            woken = []
             if outcome == "written":
                 rows_written += 1
+                woken = _wake_children(unit_of_work.raw_intake, row)
             elif outcome == "rejected":
                 rows_rejected += 1
             elif outcome == "pending":
                 rows_pending += 1
             else:
                 raise RuntimeError("unknown row outcome")
-            manager.commit()
+            unit_of_work.commit()
+            for child in woken:
+                work = _place_at_group_front(work, index, child)
         finished_at = format_utc(clock())
         if rows_read != rows_written + rows_rejected + rows_pending:
             raise RuntimeError("run counts do not balance")
         insert_stage(
-            manager,
+            unit_of_work.run_log,
             stage,
             SUCCEEDED,
             version,
@@ -68,12 +77,7 @@ def run_job(database_path, clock=None, execution_version=None, stage=None):
             rows_written,
             rows_rejected,
         )
-        manager.commit()
-    except Exception:
-        manager.rollback()
-        raise
-    finally:
-        manager.close()
+        unit_of_work.commit()
     return {
         "rows_read": rows_read,
         "rows_written": rows_written,
@@ -84,59 +88,77 @@ def run_job(database_path, clock=None, execution_version=None, stage=None):
     }
 
 
-def _apply_row(manager, row, now):
-    decision = _decide(manager, row)
+def _wake_children(raw_intake, parent_row):
+    code = _business_code(parent_row)
+    if code is None:
+        return []
+    woken = []
+    for target, field in CHILD_LINKS.get(parent_row["target_table"], ()):
+        for child in raw_intake.list_pending_for(target):
+            if not _cites(child, field, code):
+                continue
+            raw_intake.clear_wait(child["id"])
+            child["next_eligible_at"] = None
+            woken.append(child)
+    return woken
+
+
+def _business_code(row):
+    try:
+        payload = json.loads(row["raw_payload"])
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    code = payload.get(SPEC[row["target_table"]]["code"])
+    if _blank(code) or not isinstance(code, str):
+        return None
+    return code
+
+
+def _cites(row, field, code):
+    try:
+        payload = json.loads(row["raw_payload"])
+    except json.JSONDecodeError:
+        return False
+    return isinstance(payload, dict) and payload.get(field) == code
+
+
+def _place_at_group_front(work, index, child):
+    if any(row["id"] == child["id"] for row in work[:index]):
+        return work
+    rest = [row for row in work[index:] if row["id"] != child["id"]]
+    rank = TABLE_RANK.get(child["target_table"], len(TABLE_RANK))
+    insert_at = len(rest)
+    for position, row in enumerate(rest):
+        if TABLE_RANK.get(row["target_table"], len(TABLE_RANK)) >= rank:
+            insert_at = position
+            break
+    rest.insert(insert_at, child)
+    return work[:index] + rest
+
+
+def _apply_row(unit_of_work, row, now):
+    decision = _decide(unit_of_work.records, row)
     if decision["status"] == "valid":
-        columns = list(decision["values"])
-        placeholders = ", ".join(["?"] * len(columns))
-        column_list = ", ".join(columns)
-        manager.execute(
-            "INSERT INTO {0} ({1}) VALUES ({2})".format(
-                row["target_table"], column_list, placeholders
-            ),
-            [decision["values"][column] for column in columns],
-        )
-        manager.execute(
-            """
-            UPDATE raw_intake
-            SET status = 'valid',
-                rejection_reason = NULL,
-                processed_at = ?,
-                next_eligible_at = NULL
-            WHERE id = ?
-            """,
-            [format_utc(now), row["id"]],
-        )
+        unit_of_work.records.insert(row["target_table"], decision["values"])
+        unit_of_work.raw_intake.mark_valid(row["id"], format_utc(now))
         return "written"
     if decision["status"] == "rejected":
-        manager.execute(
-            """
-            UPDATE raw_intake
-            SET status = 'rejected',
-                rejection_reason = ?,
-                next_eligible_at = NULL
-            WHERE id = ?
-            """,
-            [decision["reason"], row["id"]],
-        )
+        unit_of_work.raw_intake.mark_rejected(row["id"], decision["reason"])
         return "rejected"
     attempt_count = int(row["attempt_count"]) + 1
     eligible_at = format_utc(now + timedelta(minutes=5 * attempt_count))
-    manager.execute(
-        """
-        UPDATE raw_intake
-        SET status = 'pending',
-            rejection_reason = ?,
-            attempt_count = ?,
-            next_eligible_at = ?
-        WHERE id = ?
-        """,
-        [decision["reason"], attempt_count, eligible_at, row["id"]],
+    unit_of_work.raw_intake.mark_waiting(
+        row["id"],
+        decision["reason"],
+        attempt_count,
+        eligible_at,
     )
     return "pending"
 
 
-def _decide(manager, row):
+def _decide(records, row):
     target = row["target_table"]
     if target not in DESTINATIONS:
         return {"status": "rejected", "reason": "invalid type: target_table"}
@@ -153,11 +175,7 @@ def _decide(manager, row):
         return {"status": "rejected", "reason": failure}
 
     code = values[spec["code"]]
-    existing = manager.query(
-        "SELECT id FROM {0} WHERE {1} = ?".format(target, TABLES[target]),
-        [code],
-    )
-    if existing:
+    if records.find_id(target, code) is not None:
         return {
             "status": "rejected",
             "reason": "business code already exists: {0}".format(code),
@@ -176,14 +194,11 @@ def _decide(manager, row):
             continue
         if not isinstance(raw_code, str):
             return {"status": "rejected", "reason": "invalid type: {0}".format(parent.payload)}
-        found = manager.query(
-            "SELECT id FROM {0} WHERE {1} = ?".format(parent.parent_table, TABLES[parent.parent_table]),
-            [raw_code],
-        )
-        if not found:
+        found = records.find_id(parent.parent_table, raw_code)
+        if found is None:
             missing.append("{0} {1}".format(parent.payload, raw_code))
             continue
-        values[parent.child_column] = found[0]["id"]
+        values[parent.child_column] = found
     if missing:
         return {"status": "pending", "reason": "parent not found: {0}".format(", ".join(missing))}
     return {"status": "valid", "values": values}

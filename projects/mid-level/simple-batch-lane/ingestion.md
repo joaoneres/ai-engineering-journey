@@ -32,4 +32,4 @@ flowchart TD
     rejected --> log
 ```
 
-Eligible means `status` is `pending` and `next_eligible_at` is empty or already past. Inside a pass the groups run in this order: clients, units, collections, deliveries, occurrences. Inside a group, the newest `ingested_at` goes first. A row that stays pending is counted in `rows_read` and left out of `rows_written` and `rows_rejected`. `execution_version` is that pass's `started_at`.
+Eligible means `status` is `pending` and `next_eligible_at` is empty or already past. Inside a pass the groups run in this order: clients, units, collections, deliveries, occurrences. Inside a group, the newest `ingested_at` goes first. When a new parent id is written, pending children that cite that id have `next_eligible_at` cleared and move to the front of their group in the same pass. Sync is one synchronous pass over every `pending` row, including rows whose wait has not elapsed. Rejected rows stay out. A row that stays pending is counted in `rows_read` and left out of `rows_written` and `rows_rejected`. `execution_version` is that pass's `started_at`.

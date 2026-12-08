@@ -7,7 +7,7 @@ from domain.enums import RecordType
 from domain.enums import Stage
 from application.use_cases.stage_log import SUCCEEDED
 from application.use_cases.stage_log import insert_stage
-from infrastructure.databases.sqlite import ConnectionManager
+from infrastructure.unit_of_work.sqlite_unit_of_work import SqliteUnitOfWork
 
 DETAIL_COLUMNS = (
     "record_type",
@@ -50,72 +50,26 @@ PERFORMANCE_COLUMNS = (
     "execution_version",
 )
 
-_COLLECTIONS = """
-SELECT
-    collections.collection_code,
-    collections.status,
-    collections.region,
-    collections.operation_date,
-    clients.client_code,
-    clients.name AS client_name
-FROM collections
-JOIN clients ON clients.id = collections.client_id
-"""
-_DELIVERIES = """
-SELECT
-    deliveries.delivery_id,
-    deliveries.final_status,
-    deliveries.late,
-    collections.collection_code,
-    collections.region,
-    collections.operation_date,
-    clients.client_code,
-    clients.name AS client_name,
-    units.unit_code
-FROM deliveries
-JOIN collections ON collections.id = deliveries.collection_id
-JOIN clients ON clients.id = collections.client_id
-JOIN units ON units.id = deliveries.unit_id
-"""
-_OCCURRENCES = """
-SELECT
-    occurrences.occurrence_id,
-    occurrences.resolution_status,
-    collections.collection_code,
-    collections.region,
-    collections.operation_date,
-    clients.client_code,
-    clients.name AS client_name
-FROM occurrences
-JOIN collections ON collections.id = occurrences.collection_id
-JOIN clients ON clients.id = collections.client_id
-"""
-
-
 def build_consolidated(database_path, output_directory, clock=None, execution_version=None, stage=None):
     clock = clock or utc_now
     stage = stage or Stage.CONSOLIDATED
     started_at = format_utc(clock())
     version = execution_version or started_at
-    manager = ConnectionManager(database_path)
-    try:
-        manager.initialize()
-        rows_read = manager.query(
-            "SELECT COUNT(*) AS total FROM raw_intake WHERE status = 'valid'"
-        )[0]["total"]
+    with SqliteUnitOfWork(database_path) as unit_of_work:
+        rows_read = unit_of_work.raw_intake.count_valid()
         detail = _detail_rows(
-            manager.query(_COLLECTIONS),
-            manager.query(_DELIVERIES),
-            manager.query(_OCCURRENCES),
+            unit_of_work.daily_operations.list_collections(),
+            unit_of_work.daily_operations.list_deliveries(),
+            unit_of_work.daily_operations.list_occurrences(),
             version,
         )
         dates = []
         if detail:
-            dates = _write_dates(manager, Path(output_directory), detail, version)
+            dates = _write_dates(unit_of_work.daily_operations, Path(output_directory), detail, version)
         finished_at = format_utc(clock())
         written = len(detail)
         insert_stage(
-            manager,
+            unit_of_work.run_log,
             stage,
             SUCCEEDED,
             version,
@@ -125,12 +79,7 @@ def build_consolidated(database_path, output_directory, clock=None, execution_ve
             written,
             0,
         )
-        manager.commit()
-    except Exception:
-        manager.rollback()
-        raise
-    finally:
-        manager.close()
+        unit_of_work.commit()
     return {
         "rows_read": rows_read,
         "rows_written": written,
@@ -191,7 +140,7 @@ def _line(record_type, code, collection_code, source, status, version):
     }
 
 
-def _write_dates(manager, output_directory, detail, version):
+def _write_dates(daily_operations, output_directory, detail, version):
     by_date = {}
     for row in detail:
         by_date.setdefault(row["operation_date"], []).append(row)
@@ -204,17 +153,8 @@ def _write_dates(manager, output_directory, detail, version):
         _write_csv(folder / "daily_totals.csv", TOTAL_COLUMNS, _totals(rows, version))
         _write_csv(folder / "daily_status.csv", STATUS_COLUMNS, _status_totals(rows, version))
         _write_csv(folder / "daily_performance.csv", PERFORMANCE_COLUMNS, _performance(rows, version))
-        _replace_date(manager, day, rows)
+        daily_operations.replace_date(day, rows)
     return dates
-
-
-def _replace_date(manager, day, rows):
-    manager.execute("DELETE FROM daily_operations WHERE operation_date = ?", [day])
-    columns = ", ".join(DETAIL_COLUMNS)
-    placeholders = ", ".join(["?"] * len(DETAIL_COLUMNS))
-    statement = "INSERT INTO daily_operations ({0}) VALUES ({1})".format(columns, placeholders)
-    for row in rows:
-        manager.execute(statement, [row[column] for column in DETAIL_COLUMNS])
 
 
 def _totals(rows, version):

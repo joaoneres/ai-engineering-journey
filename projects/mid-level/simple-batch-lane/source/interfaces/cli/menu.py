@@ -18,6 +18,7 @@ from interfaces.cli.intake import run_pass
 from interfaces.cli.occurrences import get_occurrence
 from interfaces.cli.occurrences import list_occurrences
 from interfaces.cli.pipeline import run_pipeline
+from interfaces.cli.pipeline import sync
 from interfaces.cli.runs import get_run
 from interfaces.cli.runs import list_runs
 from interfaces.cli.units import get_unit
@@ -33,6 +34,7 @@ _EXIT = "Exit"
 _MENU = [
     Separator("Pipeline"),
     ("Run pipeline", run_pipeline.run),
+    ("Sync", sync.run),
     Separator("Intake"),
     ("Attach file", attach_file.run),
     ("Run one pass", run_pass.run),

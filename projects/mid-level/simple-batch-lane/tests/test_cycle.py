@@ -6,6 +6,7 @@ from pathlib import Path
 
 from application.use_cases.attach_file import attach_file
 from application.use_cases.run_job import run_job
+from application.use_cases.run_job import run_sync
 from domain.exceptions import FileRefusal
 from infrastructure.databases.sqlite import ConnectionManager
 
@@ -70,6 +71,40 @@ class CycleTest(unittest.TestCase):
         self.assertEqual(self._counts()["collections"], 10)
         loaded = self._rows("SELECT rejection_reason, status FROM raw_intake WHERE target_table = 'collections'")
         self.assertTrue(all(row["status"] == "valid" and row["rejection_reason"] is None for row in loaded))
+
+    def test_a_new_parent_pulls_waiting_children_to_the_front(self):
+        folder = Path(self.directory.name)
+        (folder / "clients-ready.csv").write_text(
+            "client_code,name,segment,city,state,region,active\n"
+            "CL-2,South Market,retail,Porto Alegre,RS,South,true\n"
+        )
+        (folder / "clients-late.csv").write_text(
+            "client_code,name,segment,city,state,region,active\n"
+            "CL-1,North Market,retail,Manaus,AM,North,true\n"
+        )
+        (folder / "waiting.csv").write_text(
+            "collection_code,client_code,region,owner,status,expected_deadline,actual_deadline,operation_date\n"
+            "COL-WAIT,CL-1,North,Marina Costa,collected,2026-12-01,2026-12-01,2026-12-01\n"
+            "COL-OTHER,CL-9,South,Marina Costa,pending,2026-12-01,,2026-12-01\n"
+        )
+        (folder / "ready.csv").write_text(
+            "collection_code,client_code,region,owner,status,expected_deadline,actual_deadline,operation_date\n"
+            "COL-READY,CL-2,South,Marina Costa,collected,2026-12-01,2026-12-01,2026-12-01\n"
+        )
+        attach_file(self.database, str(folder / "clients-ready.csv"), "clients", clock=lambda: START)
+        run_job(self.database, clock=lambda: START)
+        attach_file(self.database, str(folder / "waiting.csv"), "collections", clock=lambda: START)
+        run_job(self.database, clock=lambda: START + timedelta(seconds=1))
+        attach_file(self.database, str(folder / "ready.csv"), "collections", clock=lambda: START + timedelta(seconds=2))
+        attach_file(self.database, str(folder / "clients-late.csv"), "clients", clock=lambda: START + timedelta(seconds=3))
+        result = run_job(self.database, clock=lambda: START + timedelta(minutes=1))
+        self.assertEqual(result["rows_written"], 3)
+        self.assertEqual(result["rows_rejected"], 0)
+        order = self._rows("SELECT collection_code FROM collections ORDER BY id")
+        self.assertEqual([row["collection_code"] for row in order], ["COL-WAIT", "COL-READY"])
+        other = self._rows("SELECT status, next_eligible_at FROM raw_intake WHERE raw_payload LIKE '%COL-OTHER%'")[0]
+        self.assertEqual(other["status"], "pending")
+        self.assertIsNotNone(other["next_eligible_at"])
 
     def test_duplicate_and_bad_value_are_rejected_without_retry(self):
         folder = Path(self.directory.name)
@@ -182,6 +217,29 @@ class CycleTest(unittest.TestCase):
         with self.assertRaises(FileRefusal):
             attach_file(self.database, str(refused), "clients")
         self.assertFalse(Path(self.database).exists())
+
+    def test_sync_runs_every_pending_row_before_its_wait_elapses(self):
+        folder = Path(self.directory.name)
+        (folder / "collections.csv").write_text(
+            "collection_code,client_code,region,owner,status,expected_deadline,actual_deadline,operation_date\n"
+            "COL-1,CL-1,North,Marina Costa,collected,2026-12-01,2026-12-01,2026-12-01\n"
+        )
+        (folder / "clients.csv").write_text(
+            "client_code,name,segment,city,state,region,active\n"
+            "CL-1,North Market,retail,Manaus,AM,North,true\n"
+        )
+        attach_file(self.database, str(folder / "collections.csv"), "collections", clock=lambda: START)
+        run_job(self.database, clock=lambda: START)
+        waiting = run_job(self.database, clock=lambda: START + timedelta(minutes=1))
+        self.assertEqual(waiting["rows_read"], 0)
+        attach_file(self.database, str(folder / "clients.csv"), "clients", clock=lambda: START)
+        result = run_sync(self.database, clock=lambda: START + timedelta(minutes=1))
+        self.assertEqual(result["rows_read"], 2)
+        self.assertEqual(result["rows_written"], 2)
+        self.assertEqual(result["rows_rejected"], 0)
+        log = self._rows("SELECT stage FROM run_log ORDER BY id DESC")[0]
+        self.assertEqual(log["stage"], "sync")
+        self.assertEqual(self._counts()["collections"], 1)
 
     def test_empty_queue_still_writes_a_log(self):
         result = run_job(self.database, clock=lambda: START)

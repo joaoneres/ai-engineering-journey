@@ -855,6 +855,16 @@
         <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
         <span>The push goes to origin/main.</span>
       </li>
+      <li>
+        <span class="decision-label">Decision 121</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>When a new parent id is written, pending children that cite that id have next_eligible_at cleared and are placed at the front of their table group in the same pass.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 122</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Sync is one synchronous pass over every pending queue row, including rows whose wait has not elapsed. Rejected rows stay out. The command blocks until that pass finishes.</span>
+      </li>
     </ol>
   </main>
 </body>

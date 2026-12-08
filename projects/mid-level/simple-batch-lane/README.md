@@ -24,7 +24,7 @@ Then run the pipeline. One pass reads the queue and, when that pass finishes, wr
 
 The date folders are `data/consolidated/YYYY-MM-DD/`. Each folder has `daily_operations.csv`, `daily_totals.csv`, `daily_status.csv`, and `daily_performance.csv`. The same detail lines land in the `daily_operations` table inside `data/sqlite/lane.sqlite`.
 
-The menu also runs one queue pass on its own and lists or opens clients, units, collections, deliveries, occurrences, intake rows, daily operations, and the run log. A rejected row stays rejected. Attaching a file only stores rows.
+Sync runs in the calling process until the pass finishes. It reads every pending queue row, including rows still inside their wait. A rejected row stays rejected. The menu also runs one eligible pass on its own and lists or opens clients, units, collections, deliveries, occurrences, intake rows, daily operations, and the run log. A rejected row stays rejected. Attaching a file only stores rows.
 
 Run the tests from the project root:
 

@@ -1,0 +1,36 @@
+from domain.catalog import DESTINATIONS
+from infrastructure.databases.sqlite import TABLES
+
+
+class SqliteOperationalRecordRepository:
+    def __init__(self, manager):
+        self._manager = manager
+
+    def find_id(self, table, code):
+        column = self._code_column(table)
+        rows = self._manager.query(
+            "SELECT id FROM {0} WHERE {1} = ?".format(table, column),
+            [code],
+        )
+        if not rows:
+            return None
+        return rows[0]["id"]
+
+    def insert(self, table, values):
+        self._code_column(table)
+        columns = list(values)
+        for column in columns:
+            if not column.replace("_", "").isalnum():
+                raise ValueError("Invalid column: {0}".format(column))
+        placeholders = ", ".join(["?"] * len(columns))
+        column_list = ", ".join(columns)
+        self._manager.execute(
+            "INSERT INTO {0} ({1}) VALUES ({2})".format(table, column_list, placeholders),
+            [values[column] for column in columns],
+        )
+
+    @staticmethod
+    def _code_column(table):
+        if table not in DESTINATIONS:
+            raise ValueError("Unknown destination: {0}".format(table))
+        return TABLES[table]
