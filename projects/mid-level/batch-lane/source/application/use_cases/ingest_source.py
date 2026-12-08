@@ -4,6 +4,7 @@ from datetime import timedelta
 from domain.enums import IngestMode
 from domain.enums import Stage
 from domain.services.clock import format_utc, utc_now
+from domain.services.source_delta import last_business_code
 from domain.services.source_delta import unseen_records
 from application.runtime import open_unit_of_work
 from application.use_cases.stage_log import SUCCEEDED
@@ -35,11 +36,26 @@ def ingest_source(database_path, source_name, path=None, clock=None, execution_v
             })
         unit_of_work.raw_intake.add_pending(pending)
         finished_at = format_utc(moment)
+        version = execution_version or started_at
+        previous = unit_of_work.checkpoints.get(connector.name)
+        last_point = last_business_code(records, connector.target_table)
+        if last_point is None and previous is not None:
+            last_point = previous["last_point"]
+        unit_of_work.checkpoints.upsert({
+            "source_name": connector.name,
+            "last_point": last_point,
+            "interval_start": started_at,
+            "interval_end": finished_at,
+            "batch_id": version,
+            "status": SUCCEEDED.value,
+            "quantity": len(pending),
+            "updated_at": finished_at,
+        })
         insert_stage(
             unit_of_work.run_log,
             Stage.INGESTION,
             SUCCEEDED,
-            execution_version or started_at,
+            version,
             started_at,
             finished_at,
             rows_read,

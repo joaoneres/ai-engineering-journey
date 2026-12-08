@@ -21,7 +21,7 @@ Attach a file, or ingest one of the four named origins. The factory picks the co
 
 Units still come from **Attach file** (`data/sources/raw/units.csv`). Attach also stays as the path that lets the person pick the table.
 
-Ingestion stores pending rows in `raw_intake` and writes one `ingestion` row in `run_log`. The first load of a named origin is the full batch. The next load of the same origin only enqueues business codes that are not already in `raw_intake` or in the operational table.
+Ingestion stores pending rows in `raw_intake` and writes one `ingestion` row in `run_log`. The first load of a named origin is the full batch. The next load of the same origin only enqueues business codes that are not already in `raw_intake` or in the operational table. Each origin stores its own checkpoint: last point, interval, batch, status, and quantity.
 
 Then run the pipeline. One pass validates, transforms, and loads eligible queue rows. Consolidation is the second load: it writes the daily output. Audit closes the execution, even when a stage fails. The one-minute clock stays outside this process. The menu command is one pass, not a scheduler.
 

@@ -3,6 +3,7 @@ from infrastructure.repositories.daily_operations_repository import DailyOperati
 from infrastructure.repositories.operational_record_repository import OperationalRecordRepository
 from infrastructure.repositories.raw_intake_repository import RawIntakeRepository
 from infrastructure.repositories.run_log_repository import RunLogRepository
+from infrastructure.repositories.source_checkpoint_repository import SourceCheckpointRepository
 
 
 class SqliteUnitOfWork:
@@ -12,6 +13,7 @@ class SqliteUnitOfWork:
         self.records = OperationalRecordRepository(self._manager)
         self.daily_operations = DailyOperationsRepository(self._manager)
         self.run_log = RunLogRepository(self._manager)
+        self.checkpoints = SourceCheckpointRepository(self._manager)
 
     def __enter__(self):
         self._manager.initialize()

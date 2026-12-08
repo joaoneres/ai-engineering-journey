@@ -49,23 +49,46 @@ def test_four_origins_load_with_units_attach(database, rows, counts):
     assert by_table["occurrences"] == "json"
     log = rows("SELECT stage FROM run_log WHERE stage = 'ingestion'")
     assert len(log) == 5
+    checkpoints = rows("SELECT source_name FROM source_checkpoint ORDER BY source_name")
+    assert [row["source_name"] for row in checkpoints] == [
+        "clients_db",
+        "collections_api",
+        "deliveries_file",
+        "drivers_json",
+    ]
 
 
 def test_second_ingest_skips_codes_already_seen(database, rows):
     """A later load of the same origin does not enqueue the same business codes."""
     first = ingest_source(database, SourceName.CLIENTS_DB.value, clock=lambda: START)
+    point = rows(
+        "SELECT last_point FROM source_checkpoint WHERE source_name = 'clients_db'"
+    )[0]["last_point"]
     second = ingest_source(database, SourceName.CLIENTS_DB.value, clock=lambda: START)
     assert first == 8
     assert second == 0
     intake = rows("SELECT COUNT(*) AS total FROM raw_intake WHERE target_table = 'clients'")
     assert intake[0]["total"] == 8
-    log = rows("SELECT detail, rows_read, rows_written FROM run_log WHERE stage = 'ingestion' ORDER BY id")
+    log = rows(
+        "SELECT detail, rows_read, rows_written, execution_version FROM run_log "
+        "WHERE stage = 'ingestion' ORDER BY id"
+    )
     assert log[0]["detail"] == "batch"
     assert log[0]["rows_read"] == 8
     assert log[0]["rows_written"] == 8
     assert log[1]["detail"] == "incremental"
     assert log[1]["rows_read"] == 8
     assert log[1]["rows_written"] == 0
+    checkpoint = rows(
+        "SELECT last_point, quantity, status, batch_id, interval_start, interval_end "
+        "FROM source_checkpoint WHERE source_name = 'clients_db'"
+    )[0]
+    assert checkpoint["last_point"] == point
+    assert checkpoint["quantity"] == 0
+    assert checkpoint["status"] == "succeeded"
+    assert checkpoint["batch_id"] == log[1]["execution_version"]
+    assert checkpoint["interval_start"]
+    assert checkpoint["interval_end"]
 
 
 def test_incremental_ingest_enqueues_only_the_new_code(database, rows, tmp_path):
@@ -91,4 +114,9 @@ def test_incremental_ingest_enqueues_only_the_new_code(database, rows, tmp_path)
         "SELECT raw_payload FROM raw_intake WHERE target_table = 'clients' ORDER BY id DESC LIMIT 1"
     )[0]["raw_payload"]
     assert "CL-1999" in payload
+    checkpoint = rows(
+        "SELECT last_point, quantity FROM source_checkpoint WHERE source_name = 'clients_db'"
+    )[0]
+    assert checkpoint["last_point"] == "CL-1999"
+    assert checkpoint["quantity"] == 1
 

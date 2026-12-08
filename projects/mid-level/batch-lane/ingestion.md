@@ -2,7 +2,7 @@
 
 The execution has five stages. Attach is ingestion. The queue pass is validation, transformation, and load. Consolidation is a second load. Audit writes the report and does not change business data.
 
-`attach` reads one file into `raw_intake` and stops. The person passes the destination table. The extension sets `source_format`. `ingest source` reads a named origin through the factory: collections API, clients database, deliveries file, or drivers JSON. Each connector already knows its table. The first load of that origin is batch. A later load is incremental and skips business codes already in `raw_intake` or in the operational table. Both paths stop at `raw_intake`. `run` is one queue pass over eligible pending rows. The one-minute clock stays outside this process.
+`attach` reads one file into `raw_intake` and stops. The person passes the destination table. The extension sets `source_format`. `ingest source` reads a named origin through the factory: collections API, clients database, deliveries file, or drivers JSON. Each connector already knows its table. The first load of that origin is batch. A later load is incremental and skips business codes already in `raw_intake` or in the operational table. Each origin writes its own row in `source_checkpoint` with last point, interval, batch, status, and quantity. Both paths stop at `raw_intake`. `run` is one queue pass over eligible pending rows. The one-minute clock stays outside this process.
 
 ```mermaid
 flowchart TD
