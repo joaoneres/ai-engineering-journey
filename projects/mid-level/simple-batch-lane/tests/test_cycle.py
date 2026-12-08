@@ -98,6 +98,23 @@ class CycleTest(unittest.TestCase):
         self.assertEqual(duplicate["rows_rejected"], 1)
         self.assertEqual(self._counts()["clients"], 1)
 
+    def test_value_outside_an_enum_is_rejected(self):
+        folder = Path(self.directory.name)
+        bad = folder / "collections.csv"
+        bad.write_text(
+            "collection_code,client_code,region,owner,status,expected_deadline,actual_deadline,operation_date\n"
+            "COL-1,CL-1,Norte,Marina Costa,collected,2026-12-01,2026-12-01,2026-12-01\n"
+        )
+        attach_file(self.database, str(bad), "collections", clock=lambda: START)
+        result = run_job(self.database, clock=lambda: START)
+        self.assertEqual(result["rows_written"], 0)
+        self.assertEqual(result["rows_rejected"], 1)
+        row = self._rows("SELECT rejection_reason, attempt_count, status FROM raw_intake")[0]
+        self.assertEqual(row["status"], "rejected")
+        self.assertEqual(row["rejection_reason"], "invalid type: region")
+        self.assertEqual(row["attempt_count"], 0)
+        self.assertEqual(self._counts()["collections"], 0)
+
     def test_occurrence_without_delivery_can_be_valid(self):
         folder = Path(self.directory.name)
         (folder / "clients.csv").write_text(

@@ -7,6 +7,9 @@ from interfaces.cli.tables import grid
 COLUMNS = (
     "id",
     "execution_version",
+    "stage",
+    "status",
+    "duration_ms",
     "rows_read",
     "rows_written",
     "rows_rejected",

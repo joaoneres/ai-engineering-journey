@@ -1,0 +1,144 @@
+import csv
+import json
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from application.use_cases.attach_file import attach_file
+from application.use_cases.build_consolidated import build_consolidated
+from application.use_cases.run_job import run_job
+from infrastructure.databases.sqlite import ConnectionManager
+
+ROOT = Path(__file__).resolve().parents[1]
+RAW = ROOT / "data" / "raw"
+START = datetime(2026, 12, 7, 18, 0, tzinfo=timezone.utc)
+
+
+class ConsolidatedTest(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.database = str(Path(self.directory.name) / "lane.sqlite")
+        self.output = Path(self.directory.name) / "consolidated"
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def test_no_valid_rows_writes_a_zero_log_and_no_date_folder(self):
+        result = build_consolidated(self.database, str(self.output), clock=lambda: START)
+        self.assertEqual(result["rows_read"], 0)
+        self.assertEqual(result["rows_written"], 0)
+        self.assertEqual(result["rows_rejected"], 0)
+        self.assertEqual(result["dates"], [])
+        self.assertFalse(self.output.exists())
+        log = self._rows("SELECT rows_read, rows_written, rows_rejected FROM run_log")
+        self.assertEqual(log, [{"rows_read": 0, "rows_written": 0, "rows_rejected": 0}])
+
+    def test_detail_keeps_every_valid_row_and_uses_the_collection_date(self):
+        self._load_fixture()
+        result = build_consolidated(self.database, str(self.output), clock=lambda: START)
+        self.assertEqual(result["rows_read"], 5)
+        self.assertEqual(result["rows_written"], 4)
+        self.assertEqual(result["dates"], ["2026-12-01"])
+        detail = self._csv(self.output / "2026-12-01" / "daily_operations.csv")
+        self.assertEqual(
+            [row["record_type"] + " " + row["code"] for row in detail],
+            ["collection COL-1", "collection COL-2", "delivery DEL-1", "occurrence OCC-1"],
+        )
+        delivery = detail[2]
+        self.assertEqual(delivery["region"], "North")
+        self.assertEqual(delivery["client_code"], "CL-1")
+        self.assertEqual(delivery["client_name"], "North Market")
+        self.assertEqual(delivery["collection_code"], "COL-1")
+        self.assertEqual(delivery["status"], "delivered")
+        self.assertEqual(delivery["operation_date"], "2026-12-01")
+        self.assertEqual(delivery["execution_version"], result["execution_version"])
+        totals = self._csv(self.output / "2026-12-01" / "daily_totals.csv")
+        self.assertEqual(len(totals), 1)
+        self.assertEqual(totals[0]["collections"], "2")
+        self.assertEqual(totals[0]["late_deliveries"], "1")
+        self.assertEqual(totals[0]["completed_deliveries"], "1")
+        self.assertEqual(totals[0]["occurrences"], "1")
+
+    def test_running_again_replaces_the_date_files(self):
+        self._load_fixture()
+        build_consolidated(self.database, str(self.output), clock=lambda: START)
+        later = build_consolidated(
+            self.database,
+            str(self.output),
+            clock=lambda: START + timedelta(minutes=5),
+        )
+        detail = self._csv(self.output / "2026-12-01" / "daily_operations.csv")
+        self.assertTrue(all(row["execution_version"] == later["execution_version"] for row in detail))
+
+    def test_sample_files_file_a_delivery_under_the_collection_date(self):
+        for name, table in (
+            ("clients.csv", "clients"),
+            ("collections.csv", "collections"),
+            ("deliveries.parquet", "deliveries"),
+            ("occurrences.json", "occurrences"),
+        ):
+            attach_file(self.database, str(RAW / name), table, clock=lambda: START)
+        run_job(self.database, clock=lambda: START)
+        result = build_consolidated(self.database, str(self.output), clock=lambda: START)
+        self.assertEqual(result["rows_read"], 30)
+        self.assertEqual(result["rows_written"], 22)
+        with (RAW / "collections.csv").open(newline="") as handle:
+            collections = list(csv.DictReader(handle))
+        collection = next(row for row in collections if row["collection_code"] == "COL-2401")
+        detail = self._csv(self.output / collection["operation_date"] / "daily_operations.csv")
+        delivery = next(row for row in detail if row["code"] == "DEL-9001")
+        self.assertEqual(delivery["operation_date"], collection["operation_date"])
+        self.assertNotEqual(collection["operation_date"], "2026-12-02")
+        self.assertEqual(delivery["region"], collection["region"])
+
+    def _load_fixture(self):
+        folder = Path(self.directory.name)
+        (folder / "clients.csv").write_text(
+            "client_code,name,segment,city,state,region,active\n"
+            "CL-1,North Market,retail,Manaus,AM,North,true\n"
+        )
+        (folder / "collections.csv").write_text(
+            "collection_code,client_code,region,owner,status,expected_deadline,actual_deadline,operation_date\n"
+            "COL-1,CL-1,North,Marina Costa,collected,2026-12-01,2026-12-01,2026-12-01\n"
+            "COL-2,CL-1,North,Marina Costa,pending,2026-12-01,,2026-12-01\n"
+        )
+        (folder / "deliveries.csv").write_text(
+            "delivery_id,collection_code,client_code,region,unit,channel,delivered_at,original_deadline,final_status,late,success\n"
+            "DEL-1,COL-1,CL-1,South,Manaus Hub,road,2026-12-02,2026-12-01,delivered,true,true\n"
+        )
+        (folder / "occurrences.json").write_text(json.dumps([
+            {
+                "occurrence_id": "OCC-1",
+                "collection_code": "COL-1",
+                "type": "delay",
+                "description": "Held at the gate.",
+                "timestamp": "2026-12-03T14:10:00",
+                "owner": "Bruno Alves",
+                "severity": "high",
+                "resolution_status": "open",
+            }
+        ]))
+        for name, table in (
+            ("clients.csv", "clients"),
+            ("collections.csv", "collections"),
+            ("deliveries.csv", "deliveries"),
+            ("occurrences.json", "occurrences"),
+        ):
+            attach_file(self.database, str(folder / name), table, clock=lambda: START)
+        run_job(self.database, clock=lambda: START)
+
+    def _csv(self, path):
+        with path.open(newline="", encoding="utf-8") as handle:
+            return list(csv.DictReader(handle))
+
+    def _rows(self, statement):
+        manager = ConnectionManager(self.database)
+        try:
+            return manager.query(statement)
+        finally:
+            manager.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

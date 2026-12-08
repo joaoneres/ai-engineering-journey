@@ -1,8 +1,14 @@
 import json
 from datetime import datetime, timedelta, timezone
+from enum import Enum
 
 from domain.catalog import DESTINATIONS, SPEC
 from domain.clock import format_utc, utc_now
+from domain.enums import Stage
+from domain.enums.parse_enum import parse_enum
+from domain.exceptions import ValidationError
+from application.use_cases.stage_log import SUCCEEDED
+from application.use_cases.stage_log import insert_stage
 from infrastructure.databases.sqlite import TABLES, ConnectionManager
 
 QUEUE = """
@@ -20,22 +26,13 @@ END,
 ingested_at DESC
 """
 
-INSERT_RUN = """
-INSERT INTO run_log (
-    rows_read,
-    rows_written,
-    rows_rejected,
-    started_at,
-    finished_at,
-    execution_version
-) VALUES (?, ?, ?, ?, ?, ?)
-"""
 
-
-def run_job(database_path, clock=None):
+def run_job(database_path, clock=None, execution_version=None, stage=None):
     clock = clock or utc_now
+    stage = stage or Stage.QUEUE_PASS
     started = clock()
     started_at = format_utc(started)
+    version = execution_version or started_at
     manager = ConnectionManager(database_path)
     rows_read = 0
     rows_written = 0
@@ -59,9 +56,16 @@ def run_job(database_path, clock=None):
         finished_at = format_utc(clock())
         if rows_read != rows_written + rows_rejected + rows_pending:
             raise RuntimeError("run counts do not balance")
-        manager.execute(
-            INSERT_RUN,
-            [rows_read, rows_written, rows_rejected, started_at, finished_at, started_at],
+        insert_stage(
+            manager,
+            stage,
+            SUCCEEDED,
+            version,
+            started_at,
+            finished_at,
+            rows_read,
+            rows_written,
+            rows_rejected,
         )
         manager.commit()
     except Exception:
@@ -75,7 +79,7 @@ def run_job(database_path, clock=None):
         "rows_rejected": rows_rejected,
         "started_at": started_at,
         "finished_at": finished_at,
-        "execution_version": started_at,
+        "execution_version": version,
     }
 
 
@@ -201,6 +205,8 @@ def _fields(payload, fields):
 
 
 def _parse(kind, raw):
+    if isinstance(kind, type) and issubclass(kind, Enum):
+        return _parse_enum(kind, raw)
     if kind == "text":
         if isinstance(raw, str):
             return raw
@@ -216,6 +222,15 @@ def _parse(kind, raw):
     if kind == "timestamp":
         return _parse_timestamp(raw)
     return None
+
+
+def _parse_enum(enum_type, raw):
+    if not isinstance(raw, str):
+        return None
+    try:
+        return parse_enum(enum_type, raw).value
+    except ValidationError:
+        return None
 
 
 def _parse_date(raw):

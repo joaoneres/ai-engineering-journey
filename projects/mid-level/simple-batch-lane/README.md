@@ -9,4 +9,4 @@ cd projects/mid-level/simple-batch-lane
 PYTHONPATH=source python3 source/main.py
 ```
 
-The menu attaches a file, runs one pass, and lists or opens clients, collections, deliveries, occurrences, intake rows, and the run log. Attaching a file only stores rows. Running one pass validates and loads. Run it again for rows that are still waiting on a parent.
+The menu runs the pipeline in order: one queue pass, then the consolidated files. It also attaches a file, runs one pass on its own, and lists or opens clients, collections, deliveries, occurrences, intake rows, and the run log. A rejected row stays rejected. Attaching a file only stores rows.

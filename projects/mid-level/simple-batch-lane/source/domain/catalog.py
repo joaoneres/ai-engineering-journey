@@ -1,5 +1,12 @@
 from collections import namedtuple
 
+from domain.enums import CollectionStatus
+from domain.enums import DeliveryStatus
+from domain.enums import OccurrenceResolutionStatus
+from domain.enums import OccurrenceSeverity
+from domain.enums import OccurrenceType
+from domain.enums import Region
+
 Field = namedtuple("Field", ["name", "kind", "required"])
 Parent = namedtuple("Parent", ["payload", "parent_table", "child_column", "required"])
 
@@ -14,7 +21,7 @@ SPEC = {
             Field("segment", "text", True),
             Field("city", "text", True),
             Field("state", "text", True),
-            Field("region", "text", True),
+            Field("region", Region, True),
             Field("active", "bool", True),
         ),
         "parents": (),
@@ -23,9 +30,9 @@ SPEC = {
         "code": "collection_code",
         "fields": (
             Field("collection_code", "text", True),
-            Field("region", "text", True),
+            Field("region", Region, True),
             Field("owner", "text", True),
-            Field("status", "text", True),
+            Field("status", CollectionStatus, True),
             Field("expected_deadline", "date", True),
             Field("actual_deadline", "date", False),
             Field("operation_date", "date", True),
@@ -38,12 +45,12 @@ SPEC = {
         "code": "delivery_id",
         "fields": (
             Field("delivery_id", "text", True),
-            Field("region", "text", True),
+            Field("region", Region, True),
             Field("unit", "text", True),
             Field("channel", "text", True),
             Field("delivered_at", "date", False),
             Field("original_deadline", "date", True),
-            Field("final_status", "text", True),
+            Field("final_status", DeliveryStatus, True),
             Field("late", "bool", True),
             Field("success", "bool", True),
         ),
@@ -56,12 +63,12 @@ SPEC = {
         "code": "occurrence_id",
         "fields": (
             Field("occurrence_id", "text", True),
-            Field("type", "text", True),
+            Field("type", OccurrenceType, True),
             Field("description", "text", True),
             Field("timestamp", "timestamp", True),
             Field("owner", "text", True),
-            Field("severity", "text", True),
-            Field("resolution_status", "text", True),
+            Field("severity", OccurrenceSeverity, True),
+            Field("resolution_status", OccurrenceResolutionStatus, True),
         ),
         "parents": (
             Parent("collection_code", "collections", "collection_id", True),

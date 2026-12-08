@@ -550,6 +550,136 @@
         <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
         <span>Attaching the same file again is allowed. A business code that already exists is rejected.</span>
       </li>
+      <li>
+        <span class="decision-label">Decision 60</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Status and region must match a fixed set. A value outside that set rejects the row, with no retry. The four tables store only those standardized values.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 61</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Region on clients, collections, and deliveries accepts only North, Northeast, Central-West, Southeast, and South.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 62</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Collection status accepts only pending, collected, in_transit, delayed, and canceled.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 63</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Delivery final_status accepts only delivered, failed, and in_transit.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 64</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Occurrence resolution_status accepts only open and resolved.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 65</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Occurrence type accepts only address, cancellation, damage, delay, vehicle, and weather. Severity accepts only low, medium, and high.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 66</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A separate menu command builds the consolidated output from rows that are already valid.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 67</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The detail file has one row per collection, one per delivery, and one per occurrence. A collection with no delivery still appears.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 68</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Every valid row is included. The totals count all of them.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 69</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>daily_totals.csv counts collections, late deliveries, completed deliveries, and occurrences by operation date, region, and client.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 70</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The files go to data/consolidated/YYYY-MM-DD/ and carry the execution_version of that run.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 71</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The detail file is named daily_operations.csv.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 72</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Each detail row has record_type set to collection, delivery, or occurrence.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 73</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A delivery or occurrence is filed under its collection's operation_date, even when the delivery has another date.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 74</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A late delivery has late = 1. A completed delivery has final_status = delivered.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 75</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>execution_version is a column in both files. Running the command again replaces the files for that date.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 76</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A client has no detail row of its own. client_code and client_name are columns on collection, delivery, and occurrence rows.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 77</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The region and client on a delivery or occurrence row come from the linked collection.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 78</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>daily_operations.csv columns are record_type, code, collection_code, client_code, client_name, region, status, operation_date, and execution_version.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 79</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>daily_totals.csv columns are operation_date, region, client_code, collections, late_deliveries, completed_deliveries, occurrences, and execution_version.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 80</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The command writes one run_log row. Rows read are the valid rows, rows written are the detail lines, and rows rejected stay at zero.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 81</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The status column is the collection status, the delivery final_status, or the occurrence resolution_status.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 82</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>The code column is collection_code, delivery_id, or occurrence_id.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 83</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>A delivery that is both late and completed counts in both late_deliveries and completed_deliveries.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 84</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>With no valid rows, the command writes a zeroed run_log and creates no date folder.</span>
+      </li>
+      <li>
+        <span class="decision-label">Decision 85</span>
+        <time class="decision-date" datetime="2026-12-07">December 7, 2026</time>
+        <span>Inside each file the order is collections, then deliveries, then occurrences, and within each group code is alphabetical.</span>
+      </li>
     </ol>
   </main>
 </body>

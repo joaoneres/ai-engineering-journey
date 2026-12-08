@@ -7,6 +7,7 @@ from interfaces.cli.clients import get_client
 from interfaces.cli.clients import list_clients
 from interfaces.cli.collections import get_collection
 from interfaces.cli.collections import list_collections
+from interfaces.cli.consolidated import build_output
 from interfaces.cli.deliveries import get_delivery
 from interfaces.cli.deliveries import list_deliveries
 from interfaces.cli.intake import attach_file
@@ -15,6 +16,7 @@ from interfaces.cli.intake import list_intake
 from interfaces.cli.intake import run_pass
 from interfaces.cli.occurrences import get_occurrence
 from interfaces.cli.occurrences import list_occurrences
+from interfaces.cli.pipeline import run_pipeline
 from interfaces.cli.runs import get_run
 from interfaces.cli.runs import list_runs
 from interfaces.cli.style import error
@@ -26,6 +28,8 @@ from interfaces.cli.style import warning
 
 _EXIT = "Exit"
 _MENU = [
+    Separator("Pipeline"),
+    ("Run pipeline", run_pipeline.run),
     Separator("Intake"),
     ("Attach file", attach_file.run),
     ("Run one pass", run_pass.run),
@@ -43,6 +47,8 @@ _MENU = [
     Separator("Occurrences"),
     ("List occurrences", list_occurrences.run),
     ("Get occurrence", get_occurrence.run),
+    Separator("Consolidated"),
+    ("Build consolidated output", build_output.run),
     Separator("Runs"),
     ("Run log", list_runs.run),
     ("Get run", get_run.run),

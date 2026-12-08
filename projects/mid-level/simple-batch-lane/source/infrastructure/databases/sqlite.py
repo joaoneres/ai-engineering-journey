@@ -11,6 +11,7 @@ MIGRATIONS = (
     "005_raw_intake.sql",
     "006_raw_intake_queue.sql",
     "007_run_log.sql",
+    "008_run_log_stage.sql",
 )
 
 # Lookups use the business code. Foreign keys use the integer id.
@@ -31,6 +32,10 @@ def migrations_directory():
 
 def default_database_path():
     return migrations_directory().parents[2] / "data" / "sqlite" / "lane.sqlite"
+
+
+def default_consolidated_path():
+    return migrations_directory().parents[2] / "data" / "consolidated"
 
 
 def _statements(script):
