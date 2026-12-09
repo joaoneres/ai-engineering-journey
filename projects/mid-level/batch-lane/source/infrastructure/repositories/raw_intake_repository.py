@@ -31,8 +31,9 @@ INSERT INTO raw_intake (
     ingested_at,
     status,
     target_table,
-    attempt_count
-) VALUES (?, ?, ?, ?, 'pending', ?, 0)
+    attempt_count,
+    source_name
+) VALUES (?, ?, ?, ?, 'pending', ?, 0, ?)
 """
 
 
@@ -40,17 +41,35 @@ class RawIntakeRepository:
     def __init__(self, manager):
         self._manager = manager
 
-    def list_codes(self, target_table):
+    def list_codes(self, target_table, source_file=None, source_name=None):
         self._require_destination(target_table)
         field = SPEC[target_table]["code"]
         if not field.replace("_", "").isalnum():
             raise ValueError("Unknown destination: {0}".format(target_table))
-        rows = self._manager.query(
+        sql = (
             "SELECT json_extract(raw_payload, '$.{0}') AS code "
-            "FROM raw_intake WHERE target_table = ?".format(field),
-            [target_table],
+            "FROM raw_intake WHERE target_table = ?".format(field)
         )
+        params = [target_table]
+        if source_file is not None:
+            sql += " AND source_file = ?"
+            params.append(source_file)
+        if source_name is not None:
+            sql += " AND source_name = ?"
+            params.append(source_name)
+        rows = self._manager.query(sql, params)
         return {row["code"] for row in rows if row["code"] is not None}
+
+    def list_same_code(self, target_table, code):
+        self._require_destination(target_table)
+        field = SPEC[target_table]["code"]
+        if not field.replace("_", "").isalnum():
+            raise ValueError("Unknown destination: {0}".format(target_table))
+        return self._manager.query(
+            "SELECT * FROM raw_intake WHERE target_table = ? "
+            "AND json_extract(raw_payload, '$.{0}') = ?".format(field),
+            [target_table, code],
+        )
 
     def add_pending(self, records):
         for record in records:
@@ -62,6 +81,7 @@ class RawIntakeRepository:
                     record["raw_payload"],
                     record["ingested_at"],
                     record["target_table"],
+                    record.get("source_name") or "",
                 ],
             )
 
@@ -109,6 +129,17 @@ class RawIntakeRepository:
             WHERE id = ?
             """,
             [processed_at, late_arrival, row_id],
+        )
+
+    def mark_deduplicated(self, row_id):
+        self._manager.execute(
+            """
+            UPDATE raw_intake
+            SET status = 'deduplicated',
+                next_eligible_at = NULL
+            WHERE id = ?
+            """,
+            [row_id],
         )
 
     def mark_rejected(self, row_id, reason):

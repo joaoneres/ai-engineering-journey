@@ -5,7 +5,10 @@ class RawIntakeRepository(Protocol):
     def add_pending(self, records):
         ...
 
-    def list_codes(self, target_table):
+    def list_codes(self, target_table, source_file=None, source_name=None):
+        ...
+
+    def list_same_code(self, target_table, code):
         ...
 
     def count_valid(self):
@@ -27,6 +30,9 @@ class RawIntakeRepository(Protocol):
         ...
 
     def mark_rejected(self, row_id, reason):
+        ...
+
+    def mark_deduplicated(self, row_id):
         ...
 
     def mark_waiting(self, row_id, reason, attempt_count, next_eligible_at):

@@ -11,6 +11,7 @@ from domain.exceptions import ValidationError
 from domain.services.intake import schedule_retry
 from domain.services.intake import transform
 from domain.services.intake import validate
+from domain.services.dedup import prefer
 from domain.services.late_arrival import PERIOD_TABLES
 from domain.services.late_arrival import is_late_arrival
 from application.runtime import open_unit_of_work
@@ -39,6 +40,8 @@ def run_job(database_path, clock=None, execution_version=None, stage=None, pendi
     rows_written = 0
     rows_rejected = 0
     rows_pending = 0
+    rows_deduplicated = 0
+    rows_updated = 0
     with open_unit_of_work(database_path) as unit_of_work:
         work = unit_of_work.raw_intake.list_queue(None if pending else started_at)
         index = 0
@@ -51,17 +54,23 @@ def run_job(database_path, clock=None, execution_version=None, stage=None, pendi
             if outcome == "written":
                 rows_written += 1
                 woken = _wake_children(unit_of_work.raw_intake, row)
+            elif outcome == "updated":
+                rows_written += 1
+                rows_updated += 1
+                woken = _wake_children(unit_of_work.raw_intake, row)
             elif outcome == "rejected":
                 rows_rejected += 1
             elif outcome == "pending":
                 rows_pending += 1
+            elif outcome == "deduplicated":
+                rows_deduplicated += 1
             else:
                 raise RuntimeError("unknown row outcome")
             unit_of_work.commit()
             for child in woken:
                 work = _place_at_group_front(work, index, child)
         finished_at = format_utc(clock())
-        if rows_read != rows_written + rows_rejected + rows_pending:
+        if rows_read != rows_written + rows_rejected + rows_pending + rows_deduplicated:
             raise RuntimeError("run counts do not balance")
         _record_pass(
             unit_of_work,
@@ -72,6 +81,8 @@ def run_job(database_path, clock=None, execution_version=None, stage=None, pendi
             rows_written,
             rows_rejected,
             rows_pending,
+            rows_updated,
+            rows_deduplicated,
         )
         unit_of_work.commit()
     return {
@@ -79,6 +90,8 @@ def run_job(database_path, clock=None, execution_version=None, stage=None, pendi
         "rows_written": rows_written,
         "rows_rejected": rows_rejected,
         "rows_delayed": rows_pending,
+        "rows_updated": rows_updated,
+        "rows_deduplicated": rows_deduplicated,
         "started_at": started_at,
         "finished_at": finished_at,
         "execution_version": version,
@@ -145,18 +158,46 @@ def _apply_row(unit_of_work, row, now):
     except (ValidationError, BusinessRuleError) as error:
         unit_of_work.raw_intake.mark_rejected(row["id"], str(error))
         return "rejected"
+    code = values[SPEC[target]["code"]]
+    if not _wins(unit_of_work, row, code):
+        unit_of_work.raw_intake.mark_deduplicated(row["id"])
+        return "deduplicated"
     record = transform(target, values)
-    _load(unit_of_work, row, record, now)
-    return "written"
+    existed = unit_of_work.records.find_id(target, code) is not None
+    _load(unit_of_work, row, record, now, existed)
+    return "updated" if existed else "written"
 
 
-def _load(unit_of_work, row, record, now):
+def _wins(unit_of_work, row, code):
+    rivals = []
+    for other in unit_of_work.raw_intake.list_same_code(row["target_table"], code):
+        if other["id"] == row["id"]:
+            continue
+        if other["status"] in ("pending", "valid"):
+            rivals.append(other)
+    return all(prefer(row, rival) for rival in rivals)
+
+
+def _load(unit_of_work, row, record, now, existed):
     """Store one transformed record and mark its intake row valid."""
     late = 1 if _late_arrival(unit_of_work, row) else 0
     if record.table in PERIOD_TABLES:
         record.values["late_arrival"] = late
-    unit_of_work.records.insert(record.table, record.values)
+    if existed:
+        unit_of_work.records.update(record.table, record.values)
+        _supersede(unit_of_work.raw_intake, row)
+    else:
+        unit_of_work.records.insert(record.table, record.values)
     unit_of_work.raw_intake.mark_valid(row["id"], format_utc(now), late)
+
+
+def _supersede(raw_intake, row):
+    code = _business_code(row)
+    if code is None:
+        return
+    for other in raw_intake.list_same_code(row["target_table"], code):
+        if other["id"] != row["id"] and other["status"] == "valid":
+            raw_intake.mark_deduplicated(other["id"])
 
 
 def _late_arrival(unit_of_work, row):
@@ -181,9 +222,21 @@ def _late_arrival(unit_of_work, row):
     return is_late_arrival(target, day, closed)
 
 
-def _record_pass(unit_of_work, version, started_at, finished_at, rows_read, rows_written, rows_rejected, rows_delayed):
+def _record_pass(
+    unit_of_work,
+    version,
+    started_at,
+    finished_at,
+    rows_read,
+    rows_written,
+    rows_rejected,
+    rows_delayed,
+    rows_updated,
+    rows_deduplicated,
+):
     """Record validation, transformation, and load. Each keeps its own counts."""
     accepted = rows_written
+    inserted = rows_written - rows_updated
     _insert(
         unit_of_work,
         Stage.VALIDATION,
@@ -194,12 +247,52 @@ def _record_pass(unit_of_work, version, started_at, finished_at, rows_read, rows
         accepted,
         rows_rejected,
         rows_delayed=rows_delayed,
+        rows_updated=rows_updated,
+        rows_deduplicated=rows_deduplicated,
+        rows_inserted=inserted,
     )
-    _insert(unit_of_work, Stage.TRANSFORMATION, version, started_at, finished_at, accepted, accepted, 0)
-    _insert(unit_of_work, Stage.LOAD, version, started_at, finished_at, accepted, accepted, 0)
+    _insert(
+        unit_of_work,
+        Stage.TRANSFORMATION,
+        version,
+        started_at,
+        finished_at,
+        accepted,
+        accepted,
+        0,
+        rows_updated=rows_updated,
+        rows_deduplicated=rows_deduplicated,
+        rows_inserted=inserted,
+    )
+    _insert(
+        unit_of_work,
+        Stage.LOAD,
+        version,
+        started_at,
+        finished_at,
+        accepted,
+        accepted,
+        0,
+        rows_updated=rows_updated,
+        rows_deduplicated=rows_deduplicated,
+        rows_inserted=inserted,
+    )
 
 
-def _insert(unit_of_work, stage, version, started_at, finished_at, rows_read, rows_written, rows_rejected, rows_delayed=0):
+def _insert(
+    unit_of_work,
+    stage,
+    version,
+    started_at,
+    finished_at,
+    rows_read,
+    rows_written,
+    rows_rejected,
+    rows_delayed=0,
+    rows_updated=0,
+    rows_deduplicated=0,
+    rows_inserted=None,
+):
     insert_stage(
         unit_of_work.run_log,
         stage,
@@ -210,6 +303,8 @@ def _insert(unit_of_work, stage, version, started_at, finished_at, rows_read, ro
         rows_read,
         rows_written,
         rows_rejected,
-        rows_inserted=rows_written,
+        rows_inserted=rows_inserted,
+        rows_updated=rows_updated,
+        rows_deduplicated=rows_deduplicated,
         rows_delayed=rows_delayed,
     )

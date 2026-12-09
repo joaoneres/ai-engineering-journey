@@ -2,7 +2,7 @@
 
 The execution has five stages. Attach is ingestion. The queue pass is validation, transformation, and load. Consolidation is a second load. Audit writes the report and does not change business data.
 
-`attach` reads one file into `raw_intake` and stops. The person passes the destination table. The extension sets `source_format`. `ingest source` reads a named origin through the factory: collections API, clients database, deliveries file, or drivers JSON. Each connector already knows its table. The first load of that origin is batch. A later load is incremental and skips business codes already in `raw_intake` or in the operational table. Each origin writes its own row in `source_checkpoint` with last point, interval, batch, status, and quantity. Both paths stop at `raw_intake`. `ingest all sources` reads up to four origins at once and writes them one at a time. Extra origins wait. Two RQ workers drain the lane queue. The queue pass and consolidation stay serial. `run` is one queue pass over eligible pending rows. The one-minute clock stays outside this process.
+`attach` reads one file into `raw_intake` and stops. The person passes the destination table. The extension sets `source_format`. `ingest source` reads a named origin through the factory: collections API, clients database, deliveries file, or drivers JSON. Each connector already knows its table. The first load of that origin is batch. A later load is incremental and skips business codes already in `raw_intake` from that same source file. A second origin may still enqueue the same business code. Each origin writes its own row in `source_checkpoint` with last point, interval, batch, status, and quantity. Both paths stop at `raw_intake`. `ingest all sources` reads up to four origins at once and writes them one at a time. Extra origins wait. Two RQ workers drain the lane queue. The queue pass and consolidation stay serial. `run` is one queue pass over eligible pending rows. The one-minute clock stays outside this process.
 
 ```mermaid
 flowchart TD
@@ -20,7 +20,8 @@ flowchart TD
     occurrences["occurrences"]
     valid["valid: parent id stored, reason cleared"]
     waiting["pending: parent missing, wait 5 minutes times the attempt"]
-    rejected["rejected: bad field, bad type, or duplicate code"]
+    rejected["rejected: bad field or bad type"]
+    duped["deduplicated: same business code lost"]
 
     attach --> pending
     pending --> validate
@@ -32,6 +33,7 @@ flowchart TD
     occurrences --> valid
     occurrences --> waiting
     occurrences --> rejected
+    occurrences --> duped
     valid --> transform
     transform --> load
     load --> consolidate
@@ -42,7 +44,7 @@ flowchart TD
     consolidate --> audit
 ```
 
-A fact whose `operation_date` already exists in `daily_operations` is accepted and marked `late_arrival` on the intake row, the operational row, and the consolidated output. Clients and units are never late.
+Two pending or stored rows with the same business code keep one: the later item timestamp, or the later `ingested_at` when those match. The loser is `deduplicated`. A fact whose `operation_date` already exists in `daily_operations` is accepted and marked `late_arrival` on the intake row, the operational row, and the consolidated output. Clients and units are never late.
 
 Eligible means `status` is `pending` and `next_eligible_at` is empty or already past. Inside a pass the groups run in this order: clients, units, collections, deliveries, occurrences. Inside a group, the newest `ingested_at` goes first. When a new parent id is written, pending children that cite that id have `next_eligible_at` cleared and move to the front of their group in the same pass. Sync is one synchronous pass over every `pending` row, including rows whose wait has not elapsed. Rejected rows stay out. A row that stays pending is counted in `rows_read` and left out of `rows_written` and `rows_rejected`.
 

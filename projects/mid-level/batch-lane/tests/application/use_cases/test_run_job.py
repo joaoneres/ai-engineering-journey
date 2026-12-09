@@ -106,7 +106,7 @@ def test_a_new_parent_pulls_waiting_children_to_the_front(database, rows, tmp_pa
 
 
 def test_duplicate_and_bad_value_are_rejected_without_retry(database, rows, counts, tmp_path):
-    """A bad value and a duplicate code are rejected with no retry."""
+    """A bad value is rejected with no retry. The same file is not attached twice."""
     bad = tmp_path / "bad.csv"
     bad.write_text(
         "client_code,name,segment,city,state,region,active\n"
@@ -129,10 +129,11 @@ def test_duplicate_and_bad_value_are_rejected_without_retry(database, rows, coun
     attach_file(database, str(good), "clients", clock=lambda: START + timedelta(seconds=1))
     again = run_job(database, clock=lambda: START + timedelta(seconds=2))
     assert again["rows_written"] == 1
-    attach_file(database, str(good), "clients", clock=lambda: START + timedelta(seconds=3))
+    skipped = attach_file(database, str(good), "clients", clock=lambda: START + timedelta(seconds=3))
+    assert skipped == 0
     duplicate = run_job(database, clock=lambda: START + timedelta(seconds=4))
-    assert duplicate["rows_written"] == 0
-    assert duplicate["rows_rejected"] == 1
+    assert duplicate["rows_read"] == 0
+    assert duplicate["rows_rejected"] == 0
     assert counts()["clients"] == 1
 
 
@@ -211,6 +212,64 @@ def test_occurrence_without_delivery_can_be_valid(database, rows, tmp_path):
     assert result["rows_written"] == 3
     row = rows("SELECT delivery_id FROM occurrences")[0]
     assert row["delivery_id"] is None
+
+
+def test_a_later_item_date_wins_across_two_origins(database, rows, tmp_path):
+    """The same collection from attach and the API keeps the later operation_date."""
+    ingest_source(database, SourceName.CLIENTS_DB.value, clock=lambda: START)
+    (tmp_path / "collections.csv").write_text(
+        "collection_code,client_code,region,owner,status,expected_deadline,actual_deadline,operation_date\n"
+        "COL-2401,CL-1001,North,Marina Costa,collected,2026-12-10,2026-12-10,2026-12-10\n"
+    )
+    attach_file(
+        database,
+        str(tmp_path / "collections.csv"),
+        "collections",
+        clock=lambda: START,
+    )
+    ingest_source(
+        database,
+        SourceName.COLLECTIONS_API.value,
+        clock=lambda: START + timedelta(minutes=1),
+    )
+    result = run_job(database, clock=lambda: START + timedelta(minutes=2))
+    assert result["rows_rejected"] == 0
+    assert result["rows_deduplicated"] == 1
+    stored = rows(
+        "SELECT operation_date FROM collections WHERE collection_code = 'COL-2401'"
+    )[0]
+    assert stored["operation_date"] == "2026-12-10"
+    statuses = rows(
+        "SELECT status FROM raw_intake WHERE raw_payload LIKE '%COL-2401%'"
+    )
+    assert sorted(row["status"] for row in statuses) == ["deduplicated", "valid"]
+    assert len(rows("SELECT id FROM collections")) == 10
+
+
+def test_a_later_ingest_wins_when_the_item_date_ties(database, rows, tmp_path):
+    """When operation_date matches, the later ingest replaces the stored row."""
+    ingest_source(database, SourceName.CLIENTS_DB.value, clock=lambda: START)
+    ingest_source(database, SourceName.COLLECTIONS_API.value, clock=lambda: START)
+    run_job(database, clock=lambda: START)
+    (tmp_path / "collections.csv").write_text(
+        "collection_code,client_code,region,owner,status,expected_deadline,actual_deadline,operation_date\n"
+        "COL-2401,CL-1001,North,Other Desk,collected,2026-12-01,2026-12-01,2026-12-01\n"
+    )
+    attach_file(
+        database,
+        str(tmp_path / "collections.csv"),
+        "collections",
+        clock=lambda: START + timedelta(minutes=1),
+    )
+    result = run_job(database, clock=lambda: START + timedelta(minutes=2))
+    assert result["rows_updated"] == 1
+    assert result["rows_deduplicated"] == 0
+    stored = rows("SELECT owner FROM collections WHERE collection_code = 'COL-2401'")[0]
+    assert stored["owner"] == "Other Desk"
+    statuses = rows(
+        "SELECT status FROM raw_intake WHERE raw_payload LIKE '%COL-2401%'"
+    )
+    assert sorted(row["status"] for row in statuses) == ["deduplicated", "valid"]
 
 
 def test_empty_queue_still_writes_a_log(database, rows):

@@ -127,7 +127,7 @@
             <td><span class="priority medium">Médio</span></td>
             <td>Métricas da execução</td>
             <td>Tempo por etapa e volumes lido, descartado, atualizado, inserido, deduplicado e atrasado, com status final.</td>
-            <td>Feito. O log e o JSON trazem inserido, atualizado, deduplicado e atrasado. Atualizado e deduplicado ficam em zero até o upsert e a deduplicação existirem.</td>
+            <td>Feito. O log e o JSON trazem inserido, atualizado, deduplicado e atrasado. Atualizado sobe no replace da chave; deduplicado na cópia perdedora.</td>
           </tr>
           <tr>
             <td><span class="priority medium">Médio</span></td>
@@ -175,7 +175,7 @@
             <td><span class="priority high">Alto</span></td>
             <td>Deduplicação</td>
             <td>Chave de negócio, timestamp e prioridade da fonte, inclusive a mesma coleta vinda de duas origens.</td>
-            <td>Pendente.</td>
+            <td>Feito. Mesma chave: timestamp do item mais novo. Empate, ingested_at mais novo. Perdedor vira deduplicated, não rejeição.</td>
           </tr>
           <tr>
             <td><span class="priority high">Alto</span></td>

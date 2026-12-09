@@ -18,7 +18,7 @@ READ_WORKERS = 4
 
 
 def ingest_source(database_path, source_name, path=None, clock=None, execution_version=None):
-    """Read one named origin into raw_intake. A later load skips codes already seen."""
+    """Read one named origin into raw_intake. A later load skips codes already seen from that file."""
     connector, records = _read_origin(source_name, path)
     return _store(database_path, connector, records, clock, execution_version)
 
@@ -72,14 +72,17 @@ def _store(database_path, connector, records, clock, execution_version):
     source_file = getattr(connector, "path", connector.name)
     rows_read = len(records)
     with open_unit_of_work(database_path) as unit_of_work:
-        known = unit_of_work.raw_intake.list_codes(connector.target_table)
-        known.update(unit_of_work.records.list_codes(connector.target_table))
+        known = unit_of_work.raw_intake.list_codes(
+            connector.target_table,
+            source_name=connector.name,
+        )
         mode = IngestMode.INCREMENTAL if known else IngestMode.BATCH
         records = unseen_records(records, connector.target_table, known)
         pending = []
         for index, record in enumerate(records):
             pending.append({
                 "source_file": source_file,
+                "source_name": connector.name,
                 "source_format": connector.source_format,
                 "raw_payload": json.dumps(record, ensure_ascii=False, sort_keys=True),
                 "ingested_at": format_utc(moment + timedelta(microseconds=index)),

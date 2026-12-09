@@ -18,6 +18,7 @@ MIGRATIONS = (
     "011_run_log_metrics.sql",
     "012_source_checkpoint.sql",
     "013_late_arrival.sql",
+    "014_deduplicated_status.sql",
 )
 
 # Lookups use the business code. Foreign keys use the integer id.

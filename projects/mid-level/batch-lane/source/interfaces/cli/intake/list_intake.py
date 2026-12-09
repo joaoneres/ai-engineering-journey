@@ -18,7 +18,7 @@ COLUMNS = (
 
 def run(database_path):
     section("List intake rows")
-    status = select("Status", ["All", "pending", "valid", "rejected"])
+    status = select("Status", ["All", "pending", "valid", "rejected", "deduplicated"])
     if status == "All":
         found = list_intake(database_path)
     else:

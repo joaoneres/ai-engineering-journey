@@ -41,6 +41,19 @@ class OperationalRecordRepository:
             return None
         return rows[0]["value"]
 
+    def update(self, table, values):
+        code_column = self._code_column(table)
+        code = values[code_column]
+        columns = [column for column in values if column != code_column]
+        for column in columns:
+            if not column.replace("_", "").isalnum():
+                raise ValueError("Invalid column: {0}".format(column))
+        assignments = ", ".join("{0} = ?".format(column) for column in columns)
+        self._manager.execute(
+            "UPDATE {0} SET {1} WHERE {2} = ?".format(table, assignments, code_column),
+            [values[column] for column in columns] + [code],
+        )
+
     def insert(self, table, values):
         self._code_column(table)
         columns = list(values)

@@ -16,3 +16,6 @@ class OperationalRecordRepository(Protocol):
 
     def lookup(self, table, code, column):
         ...
+
+    def update(self, table, values):
+        ...

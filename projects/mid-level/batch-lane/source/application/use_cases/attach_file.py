@@ -4,6 +4,7 @@ from pathlib import Path
 
 from domain.services.catalog import DESTINATIONS
 from domain.services.clock import format_utc, utc_now
+from domain.services.source_delta import unseen_records
 from domain.enums import SourceFormat
 from domain.enums import Stage
 from domain.exceptions import FileRefusal
@@ -28,19 +29,22 @@ def attach_file(database_path, file_path, target_table, clock=None, execution_ve
     if not path.is_file():
         raise FileRefusal("file not found: {0}".format(file_path))
 
-    records = read_records(str(path), source_format)
+    loaded = read_records(str(path), source_format)
     moment = (clock or utc_now)()
     started_at = format_utc(moment)
-    pending = []
-    for index, record in enumerate(records):
-        pending.append({
-            "source_file": str(file_path),
-            "source_format": source_format.value,
-            "raw_payload": json.dumps(record, ensure_ascii=False, sort_keys=True),
-            "ingested_at": format_utc(moment + timedelta(microseconds=index)),
-            "target_table": target_table,
-        })
     with open_unit_of_work(database_path) as unit_of_work:
+        known = unit_of_work.raw_intake.list_codes(target_table, str(file_path))
+        records = unseen_records(loaded, target_table, known)
+        pending = []
+        for index, record in enumerate(records):
+            pending.append({
+                "source_file": str(file_path),
+                "source_name": "",
+                "source_format": source_format.value,
+                "raw_payload": json.dumps(record, ensure_ascii=False, sort_keys=True),
+                "ingested_at": format_utc(moment + timedelta(microseconds=index)),
+                "target_table": target_table,
+            })
         unit_of_work.raw_intake.add_pending(pending)
         finished_at = format_utc(moment)
         insert_stage(
@@ -50,9 +54,9 @@ def attach_file(database_path, file_path, target_table, clock=None, execution_ve
             execution_version or started_at,
             started_at,
             finished_at,
-            len(records),
-            len(records),
+            len(loaded),
+            len(pending),
             0,
         )
         unit_of_work.commit()
-    return len(records)
+    return len(pending)

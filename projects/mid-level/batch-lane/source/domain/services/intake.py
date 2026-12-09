@@ -6,7 +6,6 @@ from domain.services.catalog import DESTINATIONS, SPEC
 from domain.services.clock import format_utc
 from domain.entities.operational_record import build_record
 from domain.enums.parse_enum import parse_enum
-from domain.exceptions import BusinessRuleError
 from domain.exceptions import ParentNotReady
 from domain.exceptions import ValidationError
 
@@ -25,9 +24,6 @@ def validate(records, row):
     payload = _payload(row["raw_payload"])
     spec = SPEC[target]
     values = _fields(payload, spec["fields"])
-    code = values[spec["code"]]
-    if records.find_id(target, code) is not None:
-        raise BusinessRuleError("business code already exists: {0}".format(code))
     missing = []
     for parent in spec["parents"]:
         raw_code = payload.get(parent.payload)
