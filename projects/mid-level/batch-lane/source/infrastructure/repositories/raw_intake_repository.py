@@ -83,6 +83,13 @@ class RawIntakeRepository:
                 found[row["code"]] = row["raw_payload"]
         return found
 
+    def list_since(self, source_name, ingested_at):
+        return self._manager.query(
+            "SELECT * FROM raw_intake WHERE source_name = ? AND ingested_at >= ? "
+            "ORDER BY ingested_at, id",
+            [source_name, ingested_at],
+        )
+
     def list_same_code(self, target_table, code):
         self._require_destination(target_table)
         field = SPEC[target_table]["code"]

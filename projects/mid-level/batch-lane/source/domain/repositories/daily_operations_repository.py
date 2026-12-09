@@ -20,6 +20,9 @@ class DailyOperationsRepository(Protocol):
     def list_dates(self):
         ...
 
+    def list_dates_for(self, column, value):
+        ...
+
     def drop_date(self, day):
         ...
 

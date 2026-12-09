@@ -10,7 +10,14 @@ from application.runtime import open_unit_of_work
 from infrastructure.factories.exports import export_writers
 
 
-def build_consolidated(database_path, output_directory, clock=None, execution_version=None, stage=None):
+def build_consolidated(
+    database_path,
+    output_directory,
+    clock=None,
+    execution_version=None,
+    stage=None,
+    only_date=None,
+):
     clock = clock or utc_now
     stage = stage or Stage.LOAD
     started_at = format_utc(clock())
@@ -23,7 +30,13 @@ def build_consolidated(database_path, output_directory, clock=None, execution_ve
             unit_of_work.daily_operations.list_occurrences(),
             version,
         )
-        dates, dropped = _replace_dates(unit_of_work.daily_operations, detail)
+        if only_date:
+            detail = [row for row in detail if row["operation_date"] == only_date]
+        dates, dropped = _replace_dates(
+            unit_of_work.daily_operations,
+            detail,
+            only_date=only_date,
+        )
         finished_at = format_utc(clock())
         written = len(detail)
         insert_stage(
@@ -36,6 +49,7 @@ def build_consolidated(database_path, output_directory, clock=None, execution_ve
             rows_read,
             written,
             0,
+            detail="date:{0}".format(only_date) if only_date else None,
         )
         unit_of_work.commit()
     if detail or dropped:
@@ -108,8 +122,16 @@ def _grouped(detail):
     return by_date
 
 
-def _replace_dates(daily_operations, detail):
+def _replace_dates(daily_operations, detail, only_date=None):
     by_date = _grouped(detail)
+    if only_date:
+        if only_date in by_date:
+            daily_operations.replace_date(only_date, by_date[only_date])
+            return [only_date], []
+        if only_date in daily_operations.list_dates():
+            daily_operations.drop_date(only_date)
+            return [], [only_date]
+        return [], []
     dates = sorted(by_date)
     dropped = stale_dates(daily_operations.list_dates(), dates)
     for day in dates:

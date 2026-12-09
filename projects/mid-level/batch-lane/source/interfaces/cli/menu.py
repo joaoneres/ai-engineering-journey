@@ -10,6 +10,7 @@ from interfaces.cli.collections import get_collection
 from interfaces.cli.collections import list_collections
 from interfaces.cli.consolidated import build_output
 from interfaces.cli.consolidated import list_operations
+from interfaces.cli.consolidated import reprocess
 from interfaces.cli.deliveries import get_delivery
 from interfaces.cli.deliveries import list_deliveries
 from interfaces.cli.intake import attach_file
@@ -64,6 +65,7 @@ _MENU = [
     ("Get occurrence", get_occurrence.run),
     Separator("Consolidated"),
     ("Build consolidated output", build_output.run),
+    ("Reprocess", reprocess.run),
     ("List daily operations", list_operations.run),
     Separator("Runs"),
     ("Run log", list_runs.run),

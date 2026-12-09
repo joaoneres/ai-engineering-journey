@@ -14,6 +14,9 @@ class RawIntakeRepository(Protocol):
     def list_same_code(self, target_table, code):
         ...
 
+    def list_since(self, source_name, ingested_at):
+        ...
+
     def count_valid(self):
         ...
 

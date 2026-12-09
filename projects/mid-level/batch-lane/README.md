@@ -29,7 +29,7 @@ The date folders are `data/consolidated/YYYY-MM-DD/`. Each folder has `daily_ope
 
 The run log is the audit report. Each stage stores duration, status, rows read, written, inserted, updated, rejected, deduplicated, and delayed. Open it from the menu as **Run log**. The same fields go to stderr as one JSON line per stage, including a failed stage. Updated counts a stored row replaced by a newer copy of the same code. Deduplicated counts the copy that lost. Delayed counts rows that waited for a parent. A stage that raises is retried up to three times. A failed stage, or a stage that rejects or delays more than half of what it read, also writes a JSON alert line to stderr.
 
-Sync runs in the calling process until the pass finishes. It reads every pending queue row, including rows still inside their wait. A rejected row stays rejected. The menu also runs one eligible pass on its own and lists or opens clients, units, collections, deliveries, occurrences, intake rows, daily operations, and the run log.
+Sync runs in the calling process until the pass finishes. It reads every pending queue row, including rows still inside their wait. A rejected row stays rejected. The menu also runs one eligible pass on its own and lists or opens clients, units, collections, deliveries, occurrences, intake rows, daily operations, and the run log. **Reprocess** repeats one date or one named origin. Unchanged payloads stay out. Other dates keep their execution version.
 
 The flow is in `ingestion.md`. The delivery index is `index.html`.
 

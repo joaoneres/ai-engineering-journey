@@ -94,6 +94,18 @@ class DailyOperationsRepository:
         )
         return [row["operation_date"] for row in rows]
 
+    def list_dates_for(self, column, value):
+        if column not in ("client_code", "unit_code"):
+            raise ValueError("Invalid column: {0}".format(column))
+        if value is None:
+            return []
+        rows = self._manager.query(
+            "SELECT DISTINCT operation_date FROM daily_operations "
+            "WHERE {0} = ? ORDER BY operation_date".format(column),
+            [value],
+        )
+        return [row["operation_date"] for row in rows]
+
     def drop_date(self, day):
         self._manager.execute(
             "DELETE FROM daily_operations WHERE operation_date = ?",
