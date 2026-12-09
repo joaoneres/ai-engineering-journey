@@ -4,10 +4,12 @@ from domain.services.catalog import SPEC
 from domain.services.catalog import child_links
 from domain.services.catalog import queue_rank
 from domain.services.clock import format_utc, utc_now
+from domain.enums import Change
 from domain.enums import Stage
 from domain.exceptions import BusinessRuleError
 from domain.exceptions import ParentNotReady
 from domain.exceptions import ValidationError
+from domain.services.cdc import resolve_change
 from domain.services.intake import schedule_retry
 from domain.services.intake import transform
 from domain.services.intake import validate
@@ -113,6 +115,16 @@ def _wake_children(raw_intake, parent_row):
     return woken
 
 
+def _row_payload(row):
+    try:
+        payload = json.loads(row["raw_payload"])
+    except (TypeError, json.JSONDecodeError):
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    return payload
+
+
 def _business_code(row):
     try:
         payload = json.loads(row["raw_payload"])
@@ -149,6 +161,19 @@ def _place_at_group_front(work, index, child):
 
 
 def _apply_row(unit_of_work, row, now):
+    payload = _row_payload(row)
+    code = _business_code(row)
+    exists = (
+        code is not None
+        and unit_of_work.records.find_id(row["target_table"], code) is not None
+    )
+    try:
+        change = resolve_change(payload, exists)
+    except ValidationError as error:
+        unit_of_work.raw_intake.mark_rejected(row["id"], str(error))
+        return "rejected"
+    if change is Change.DELETE:
+        return _apply_delete(unit_of_work, row, now, code)
     try:
         target, values = validate(unit_of_work.records, row)
     except ParentNotReady as error:
@@ -168,6 +193,24 @@ def _apply_row(unit_of_work, row, now):
     return "updated" if existed else "written"
 
 
+def _apply_delete(unit_of_work, row, now, code):
+    target = row["target_table"]
+    field = SPEC[target]["code"]
+    if code is None:
+        unit_of_work.raw_intake.mark_rejected(row["id"], "missing field: {0}".format(field))
+        return "rejected"
+    if unit_of_work.records.find_id(target, code) is None:
+        unit_of_work.raw_intake.mark_rejected(row["id"], "unknown code: {0}".format(code))
+        return "rejected"
+    if not _wins(unit_of_work, row, code):
+        unit_of_work.raw_intake.mark_deduplicated(row["id"])
+        return "deduplicated"
+    unit_of_work.records.mark_deleted(target, code)
+    _supersede(unit_of_work.raw_intake, row)
+    unit_of_work.raw_intake.mark_valid(row["id"], format_utc(now), 0)
+    return "updated"
+
+
 def _wins(unit_of_work, row, code):
     rivals = []
     for other in unit_of_work.raw_intake.list_same_code(row["target_table"], code):
@@ -183,6 +226,7 @@ def _load(unit_of_work, row, record, now, existed):
     late = 1 if _late_arrival(unit_of_work, row) else 0
     if record.table in PERIOD_TABLES:
         record.values["late_arrival"] = late
+    record.values["deleted"] = 0
     if existed:
         unit_of_work.records.update(record.table, record.values)
         _supersede(unit_of_work.raw_intake, row)

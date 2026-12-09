@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from application.use_cases.attach_file import attach_file
+from application.use_cases.build_consolidated import build_consolidated
 from application.use_cases.ingest_source import ingest_source
 from application.use_cases.run_job import run_job
 from domain.enums import SourceName
@@ -270,6 +271,67 @@ def test_a_later_ingest_wins_when_the_item_date_ties(database, rows, tmp_path):
         "SELECT status FROM raw_intake WHERE raw_payload LIKE '%COL-2401%'"
     )
     assert sorted(row["status"] for row in statuses) == ["deduplicated", "valid"]
+
+
+def test_a_logical_delete_keeps_the_row(database, rows, output_dir, tmp_path):
+    """A delete change marks the row and leaves it out of the consolidated day."""
+    (tmp_path / "clients.csv").write_text(
+        "client_code,name,segment,city,state,region,active\n"
+        "CL-1,North Market,retail,Manaus,AM,North,true\n"
+    )
+    (tmp_path / "collections.csv").write_text(
+        "collection_code,client_code,region,owner,status,expected_deadline,actual_deadline,operation_date\n"
+        "COL-1,CL-1,North,Marina Costa,collected,2026-12-01,2026-12-01,2026-12-01\n"
+        "COL-2,CL-1,North,Marina Costa,pending,2026-12-01,,2026-12-01\n"
+    )
+    attach_file(database, str(tmp_path / "clients.csv"), "clients", clock=lambda: START)
+    attach_file(database, str(tmp_path / "collections.csv"), "collections", clock=lambda: START)
+    run_job(database, clock=lambda: START)
+    (tmp_path / "delete.csv").write_text(
+        "collection_code,change\n"
+        "COL-1,delete\n"
+    )
+    attach_file(
+        database,
+        str(tmp_path / "delete.csv"),
+        "collections",
+        clock=lambda: START + timedelta(minutes=1),
+    )
+    result = run_job(database, clock=lambda: START + timedelta(minutes=2))
+    assert result["rows_updated"] == 1
+    stored = rows("SELECT deleted FROM collections ORDER BY collection_code")
+    assert stored[0]["deleted"] == 1
+    assert stored[1]["deleted"] == 0
+    assert len(rows("SELECT id FROM collections")) == 2
+    build_consolidated(database, str(output_dir), clock=lambda: START + timedelta(minutes=2))
+    detail = rows(
+        "SELECT code FROM daily_operations WHERE record_type = 'collection' ORDER BY code"
+    )
+    assert [row["code"] for row in detail] == ["COL-2"]
+
+
+def test_an_older_change_does_not_overwrite_the_newer_row(database, rows, tmp_path):
+    """An older operation_date does not replace a newer stored collection."""
+    ingest_source(database, SourceName.CLIENTS_DB.value, clock=lambda: START)
+    ingest_source(database, SourceName.COLLECTIONS_API.value, clock=lambda: START)
+    run_job(database, clock=lambda: START)
+    (tmp_path / "stale.csv").write_text(
+        "collection_code,client_code,region,owner,status,expected_deadline,actual_deadline,operation_date,change\n"
+        "COL-2401,CL-1001,North,Old Desk,collected,2026-11-01,2026-11-01,2026-11-01,update\n"
+    )
+    attach_file(
+        database,
+        str(tmp_path / "stale.csv"),
+        "collections",
+        clock=lambda: START + timedelta(minutes=1),
+    )
+    result = run_job(database, clock=lambda: START + timedelta(minutes=2))
+    assert result["rows_deduplicated"] == 1
+    stored = rows(
+        "SELECT owner, operation_date FROM collections WHERE collection_code = 'COL-2401'"
+    )[0]
+    assert stored["owner"] == "Marina Costa"
+    assert stored["operation_date"] == "2026-12-01"
 
 
 def test_empty_queue_still_writes_a_log(database, rows):

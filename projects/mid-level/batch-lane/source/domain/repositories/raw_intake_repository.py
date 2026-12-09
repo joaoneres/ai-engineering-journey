@@ -8,6 +8,9 @@ class RawIntakeRepository(Protocol):
     def list_codes(self, target_table, source_file=None, source_name=None):
         ...
 
+    def list_payloads(self, target_table, source_file=None, source_name=None):
+        ...
+
     def list_same_code(self, target_table, code):
         ...
 

@@ -19,3 +19,6 @@ class OperationalRecordRepository(Protocol):
 
     def update(self, table, values):
         ...
+
+    def mark_deleted(self, table, code):
+        ...

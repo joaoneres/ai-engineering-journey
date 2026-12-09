@@ -54,6 +54,13 @@ class OperationalRecordRepository:
             [values[column] for column in columns] + [code],
         )
 
+    def mark_deleted(self, table, code):
+        column = self._code_column(table)
+        self._manager.execute(
+            "UPDATE {0} SET deleted = 1 WHERE {1} = ?".format(table, column),
+            [code],
+        )
+
     def insert(self, table, values):
         self._code_column(table)
         columns = list(values)

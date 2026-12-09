@@ -22,6 +22,7 @@ SELECT
     clients.name AS client_name
 FROM collections
 JOIN clients ON clients.id = collections.client_id
+WHERE collections.deleted = 0
 """
 _DELIVERIES = """
 SELECT
@@ -39,6 +40,7 @@ FROM deliveries
 JOIN collections ON collections.id = deliveries.collection_id
 JOIN clients ON clients.id = collections.client_id
 JOIN units ON units.id = deliveries.unit_id
+WHERE deliveries.deleted = 0
 """
 _OCCURRENCES = """
 SELECT
@@ -53,6 +55,7 @@ SELECT
 FROM occurrences
 JOIN collections ON collections.id = occurrences.collection_id
 JOIN clients ON clients.id = collections.client_id
+WHERE occurrences.deleted = 0
 """
 _INSERT = "INSERT INTO daily_operations ({0}) VALUES ({1})".format(
     ", ".join(_COLUMNS),

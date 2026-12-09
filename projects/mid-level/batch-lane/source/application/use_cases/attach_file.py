@@ -4,7 +4,7 @@ from pathlib import Path
 
 from domain.services.catalog import DESTINATIONS
 from domain.services.clock import format_utc, utc_now
-from domain.services.source_delta import unseen_records
+from domain.services.source_delta import changed_records
 from domain.enums import SourceFormat
 from domain.enums import Stage
 from domain.exceptions import FileRefusal
@@ -33,8 +33,8 @@ def attach_file(database_path, file_path, target_table, clock=None, execution_ve
     moment = (clock or utc_now)()
     started_at = format_utc(moment)
     with open_unit_of_work(database_path) as unit_of_work:
-        known = unit_of_work.raw_intake.list_codes(target_table, str(file_path))
-        records = unseen_records(loaded, target_table, known)
+        known = unit_of_work.raw_intake.list_payloads(target_table, source_file=str(file_path))
+        records = changed_records(loaded, target_table, known)
         pending = []
         for index, record in enumerate(records):
             pending.append({

@@ -60,6 +60,29 @@ class RawIntakeRepository:
         rows = self._manager.query(sql, params)
         return {row["code"] for row in rows if row["code"] is not None}
 
+    def list_payloads(self, target_table, source_file=None, source_name=None):
+        self._require_destination(target_table)
+        field = SPEC[target_table]["code"]
+        if not field.replace("_", "").isalnum():
+            raise ValueError("Unknown destination: {0}".format(target_table))
+        sql = (
+            "SELECT json_extract(raw_payload, '$.{0}') AS code, raw_payload, ingested_at "
+            "FROM raw_intake WHERE target_table = ?".format(field)
+        )
+        params = [target_table]
+        if source_file is not None:
+            sql += " AND source_file = ?"
+            params.append(source_file)
+        if source_name is not None:
+            sql += " AND source_name = ?"
+            params.append(source_name)
+        sql += " ORDER BY ingested_at"
+        found = {}
+        for row in self._manager.query(sql, params):
+            if row["code"] is not None:
+                found[row["code"]] = row["raw_payload"]
+        return found
+
     def list_same_code(self, target_table, code):
         self._require_destination(target_table)
         field = SPEC[target_table]["code"]

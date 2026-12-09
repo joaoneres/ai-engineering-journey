@@ -6,8 +6,8 @@ from datetime import timedelta
 from domain.enums import IngestMode
 from domain.enums import Stage
 from domain.services.clock import format_utc, utc_now
+from domain.services.source_delta import changed_records
 from domain.services.source_delta import last_business_code
-from domain.services.source_delta import unseen_records
 from application.runtime import open_unit_of_work
 from application.use_cases.stage_log import SUCCEEDED
 from application.use_cases.stage_log import insert_stage
@@ -18,7 +18,7 @@ READ_WORKERS = 4
 
 
 def ingest_source(database_path, source_name, path=None, clock=None, execution_version=None):
-    """Read one named origin into raw_intake. A later load skips codes already seen from that file."""
+    """Read one named origin into raw_intake. A later load skips unchanged payloads from that origin."""
     connector, records = _read_origin(source_name, path)
     return _store(database_path, connector, records, clock, execution_version)
 
@@ -72,12 +72,12 @@ def _store(database_path, connector, records, clock, execution_version):
     source_file = getattr(connector, "path", connector.name)
     rows_read = len(records)
     with open_unit_of_work(database_path) as unit_of_work:
-        known = unit_of_work.raw_intake.list_codes(
+        known = unit_of_work.raw_intake.list_payloads(
             connector.target_table,
             source_name=connector.name,
         )
         mode = IngestMode.INCREMENTAL if known else IngestMode.BATCH
-        records = unseen_records(records, connector.target_table, known)
+        records = changed_records(records, connector.target_table, known)
         pending = []
         for index, record in enumerate(records):
             pending.append({

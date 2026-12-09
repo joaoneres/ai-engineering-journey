@@ -126,6 +126,32 @@ def test_incremental_ingest_enqueues_only_the_new_code(database, rows, tmp_path)
     assert checkpoint["quantity"] == 1
 
 
+def test_incremental_ingest_enqueues_a_changed_payload(database, rows, tmp_path):
+    """A later load of the same origin enqueues a row whose payload changed."""
+    ingest_source(database, SourceName.CLIENTS_DB.value, clock=lambda: START)
+    run_job(database, clock=lambda: START)
+    copy = tmp_path / "clients.sqlite"
+    shutil.copy(str(clients_db_path()), str(copy))
+    connection = sqlite3.connect(str(copy))
+    connection.execute(
+        "UPDATE clients SET name = ? WHERE client_code = ?",
+        ("Renamed Dock", "CL-1001"),
+    )
+    connection.commit()
+    connection.close()
+    added = ingest_source(
+        database,
+        SourceName.CLIENTS_DB.value,
+        path=str(copy),
+        clock=lambda: START + timedelta(minutes=1),
+    )
+    assert added == 1
+    result = run_job(database, clock=lambda: START + timedelta(minutes=2))
+    assert result["rows_updated"] == 1
+    stored = rows("SELECT name FROM clients WHERE client_code = 'CL-1001'")[0]
+    assert stored["name"] == "Renamed Dock"
+
+
 def test_ingest_sources_reads_all_origins_and_writes_in_order(database, rows):
     """A batch of origins lands in raw_intake with one checkpoint each."""
     names = [item.value for item in SourceName]

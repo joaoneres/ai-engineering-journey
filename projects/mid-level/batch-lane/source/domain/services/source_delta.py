@@ -1,3 +1,5 @@
+import json
+
 from domain.services.catalog import SPEC
 
 
@@ -23,4 +25,20 @@ def unseen_records(records, target_table, known_codes):
         selected.append(record)
         if isinstance(code, str) and code:
             known.add(code)
+    return selected
+
+
+def changed_records(records, target_table, known_payloads):
+    """Keep rows whose payload is new for that business code."""
+    known = dict(known_payloads)
+    field = SPEC[target_table]["code"]
+    selected = []
+    for record in records:
+        payload = json.dumps(record, ensure_ascii=False, sort_keys=True)
+        code = record.get(field)
+        if isinstance(code, str) and code and known.get(code) == payload:
+            continue
+        selected.append(record)
+        if isinstance(code, str) and code:
+            known[code] = payload
     return selected

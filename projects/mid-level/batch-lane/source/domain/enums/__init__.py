@@ -1,3 +1,4 @@
+from .change import Change
 from .collection_status import CollectionStatus
 from .delivery_status import DeliveryStatus
 from .occurrence_resolution_status import OccurrenceResolutionStatus
@@ -14,6 +15,7 @@ from .source_name import SourceName
 from .stage import Stage
 
 __all__ = [
+    "Change",
     "CollectionStatus",
     "DeliveryStatus",
     "OccurrenceResolutionStatus",

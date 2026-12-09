@@ -19,6 +19,7 @@ MIGRATIONS = (
     "012_source_checkpoint.sql",
     "013_late_arrival.sql",
     "014_deduplicated_status.sql",
+    "015_logical_delete.sql",
 )
 
 # Lookups use the business code. Foreign keys use the integer id.
