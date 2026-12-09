@@ -1,6 +1,7 @@
 """Consolidated CSV export. One date folder with the four daily files."""
 
 import csv
+import shutil
 from pathlib import Path
 
 from domain.enums import DeliveryStatus
@@ -53,7 +54,7 @@ PERFORMANCE_COLUMNS = (
 class CsvExportWriter:
     name = ExportFormat.CSV.value
 
-    def write(self, output_directory, detail, version):
+    def write(self, output_directory, detail, version, drop_dates=None):
         by_date = _grouped(detail)
         root = Path(output_directory)
         for day in sorted(by_date):
@@ -72,6 +73,10 @@ class CsvExportWriter:
                 PERFORMANCE_COLUMNS,
                 _performance(rows, version),
             )
+        for day in drop_dates or ():
+            folder = root / day
+            if folder.is_dir():
+                shutil.rmtree(folder)
 
 
 def _grouped(detail):

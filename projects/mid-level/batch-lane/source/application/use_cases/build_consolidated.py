@@ -3,6 +3,7 @@ from pathlib import Path
 from domain.services.clock import format_utc, utc_now
 from domain.enums import RecordType
 from domain.enums import Stage
+from domain.services.merge import stale_dates
 from application.use_cases.stage_log import SUCCEEDED
 from application.use_cases.stage_log import insert_stage
 from application.runtime import open_unit_of_work
@@ -22,7 +23,7 @@ def build_consolidated(database_path, output_directory, clock=None, execution_ve
             unit_of_work.daily_operations.list_occurrences(),
             version,
         )
-        dates = _replace_dates(unit_of_work.daily_operations, detail)
+        dates, dropped = _replace_dates(unit_of_work.daily_operations, detail)
         finished_at = format_utc(clock())
         written = len(detail)
         insert_stage(
@@ -37,8 +38,8 @@ def build_consolidated(database_path, output_directory, clock=None, execution_ve
             0,
         )
         unit_of_work.commit()
-    if detail:
-        _write_files(Path(output_directory), detail, version)
+    if detail or dropped:
+        _write_files(Path(output_directory), detail, version, dropped)
     return {
         "rows_read": rows_read,
         "rows_written": written,
@@ -108,15 +109,16 @@ def _grouped(detail):
 
 
 def _replace_dates(daily_operations, detail):
-    if not detail:
-        return []
     by_date = _grouped(detail)
     dates = sorted(by_date)
+    dropped = stale_dates(daily_operations.list_dates(), dates)
     for day in dates:
         daily_operations.replace_date(day, by_date[day])
-    return dates
+    for day in dropped:
+        daily_operations.drop_date(day)
+    return dates, dropped
 
 
-def _write_files(output_directory, detail, version):
+def _write_files(output_directory, detail, version, drop_dates):
     for writer in export_writers():
-        writer.write(str(output_directory), detail, version)
+        writer.write(str(output_directory), detail, version, drop_dates=drop_dates)

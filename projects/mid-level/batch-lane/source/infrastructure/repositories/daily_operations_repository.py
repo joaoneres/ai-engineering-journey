@@ -88,10 +88,19 @@ class DailyOperationsRepository:
     def list_occurrences(self):
         return self._manager.query(_OCCURRENCES)
 
-    def replace_date(self, day, rows):
+    def list_dates(self):
+        rows = self._manager.query(
+            "SELECT DISTINCT operation_date FROM daily_operations ORDER BY operation_date"
+        )
+        return [row["operation_date"] for row in rows]
+
+    def drop_date(self, day):
         self._manager.execute(
             "DELETE FROM daily_operations WHERE operation_date = ?",
             [day],
         )
+
+    def replace_date(self, day, rows):
+        self.drop_date(day)
         for row in rows:
             self._manager.execute(_INSERT, [row[column] for column in _COLUMNS])

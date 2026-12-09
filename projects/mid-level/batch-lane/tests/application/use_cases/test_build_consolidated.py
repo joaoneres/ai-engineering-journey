@@ -169,7 +169,7 @@ def test_processed_parquet_is_partitioned_by_date_region_status_and_domain(
 
 
 def test_running_again_replaces_the_date_files(database, rows, write, output_dir, tmp_path):
-    """Running again replaces the written date and keeps the other dates."""
+    """Running again replaces the written date and drops leftover dates with no live fact."""
     _load_fixture(database, tmp_path)
     build_consolidated(database, str(output_dir), clock=lambda: START)
     later = build_consolidated(
@@ -196,7 +196,7 @@ def test_running_again_replaces_the_date_files(database, rows, write, output_dir
     )
     november = [row for row in stored if row["operation_date"] == "2026-11-01"]
     december = [row for row in stored if row["operation_date"] == "2026-12-01"]
-    assert november == [{"operation_date": "2026-11-01", "execution_version": "kept"}]
+    assert november == []
     assert len(december) == 4
     assert all(row["execution_version"] == kept["execution_version"] for row in december)
     assert kept["rows_written"] == 4
@@ -274,3 +274,69 @@ def test_a_row_for_a_closed_date_is_marked_late_arrival(database, rows, output_d
     kept = next(row for row in detail if row["code"] == "COL-1")
     assert marked["late_arrival"] == "1"
     assert kept["late_arrival"] == "0"
+
+
+def test_a_moved_date_leaves_the_old_folder(database, rows, output_dir, tmp_path):
+    """A collection that changes operation_date leaves the old date folder."""
+    (tmp_path / "clients.csv").write_text(
+        "client_code,name,segment,city,state,region,active\n"
+        "CL-1,North Market,retail,Manaus,AM,North,true\n"
+    )
+    (tmp_path / "collections.csv").write_text(
+        "collection_code,client_code,region,owner,status,expected_deadline,actual_deadline,operation_date\n"
+        "COL-1,CL-1,North,Marina Costa,collected,2026-12-01,2026-12-01,2026-12-01\n"
+    )
+    attach_file(database, str(tmp_path / "clients.csv"), "clients", clock=lambda: START)
+    attach_file(database, str(tmp_path / "collections.csv"), "collections", clock=lambda: START)
+    run_job(database, clock=lambda: START)
+    build_consolidated(database, str(output_dir), clock=lambda: START)
+    assert (output_dir / "2026-12-01").is_dir()
+    (tmp_path / "moved.csv").write_text(
+        "collection_code,client_code,region,owner,status,expected_deadline,actual_deadline,operation_date,change\n"
+        "COL-1,CL-1,North,Marina Costa,collected,2026-12-05,2026-12-05,2026-12-05,update\n"
+    )
+    attach_file(
+        database,
+        str(tmp_path / "moved.csv"),
+        "collections",
+        clock=lambda: START + timedelta(minutes=1),
+    )
+    run_job(database, clock=lambda: START + timedelta(minutes=2))
+    build_consolidated(database, str(output_dir), clock=lambda: START + timedelta(minutes=2))
+    assert not (output_dir / "2026-12-01").exists()
+    assert (output_dir / "2026-12-05" / "daily_operations.csv").is_file()
+    stored = rows("SELECT operation_date FROM daily_operations")
+    assert [row["operation_date"] for row in stored] == ["2026-12-05"]
+    processed = processed_directory(output_dir)
+    assert not (processed / "date=2026-12-01").exists()
+    assert (processed / "date=2026-12-05").is_dir()
+
+
+def test_a_deleted_fact_drops_an_empty_date(database, rows, output_dir, tmp_path):
+    """Deleting the last fact of a date removes that date from the final layer."""
+    (tmp_path / "clients.csv").write_text(
+        "client_code,name,segment,city,state,region,active\n"
+        "CL-1,North Market,retail,Manaus,AM,North,true\n"
+    )
+    (tmp_path / "collections.csv").write_text(
+        "collection_code,client_code,region,owner,status,expected_deadline,actual_deadline,operation_date\n"
+        "COL-1,CL-1,North,Marina Costa,collected,2026-12-01,2026-12-01,2026-12-01\n"
+        "COL-2,CL-1,North,Marina Costa,pending,2026-12-02,,2026-12-02\n"
+    )
+    attach_file(database, str(tmp_path / "clients.csv"), "clients", clock=lambda: START)
+    attach_file(database, str(tmp_path / "collections.csv"), "collections", clock=lambda: START)
+    run_job(database, clock=lambda: START)
+    build_consolidated(database, str(output_dir), clock=lambda: START)
+    (tmp_path / "delete.csv").write_text("collection_code,change\nCOL-2,delete\n")
+    attach_file(
+        database,
+        str(tmp_path / "delete.csv"),
+        "collections",
+        clock=lambda: START + timedelta(minutes=1),
+    )
+    run_job(database, clock=lambda: START + timedelta(minutes=2))
+    build_consolidated(database, str(output_dir), clock=lambda: START + timedelta(minutes=2))
+    assert (output_dir / "2026-12-01").is_dir()
+    assert not (output_dir / "2026-12-02").exists()
+    dates = rows("SELECT DISTINCT operation_date FROM daily_operations")
+    assert [row["operation_date"] for row in dates] == ["2026-12-01"]

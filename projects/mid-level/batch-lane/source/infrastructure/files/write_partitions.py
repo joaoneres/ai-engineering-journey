@@ -14,14 +14,17 @@ def processed_directory(output_directory):
     return Path(output_directory).resolve().parent / "processed"
 
 
-def write_partitioned_parquet(output_directory, detail, columns):
-    """Replace the date partitions covered by this load."""
+def write_partitioned_parquet(output_directory, detail, columns, drop_dates=None):
+    """Replace the date partitions covered by this load and remove empty dates."""
     root = processed_directory(output_directory)
     dates = {row["operation_date"] for row in detail}
+    dates.update(drop_dates or ())
     for day in dates:
         folder = root / "date={0}".format(_part(day))
         if folder.exists():
             shutil.rmtree(folder)
+    if not detail:
+        return
     groups = {}
     for row in detail:
         key = (
