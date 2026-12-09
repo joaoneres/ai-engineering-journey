@@ -97,17 +97,18 @@ class RawIntakeRepository:
             [row_id],
         )
 
-    def mark_valid(self, row_id, processed_at):
+    def mark_valid(self, row_id, processed_at, late_arrival=0):
         self._manager.execute(
             """
             UPDATE raw_intake
             SET status = 'valid',
                 rejection_reason = NULL,
                 processed_at = ?,
-                next_eligible_at = NULL
+                next_eligible_at = NULL,
+                late_arrival = ?
             WHERE id = ?
             """,
-            [processed_at, row_id],
+            [processed_at, late_arrival, row_id],
         )
 
     def mark_rejected(self, row_id, reason):

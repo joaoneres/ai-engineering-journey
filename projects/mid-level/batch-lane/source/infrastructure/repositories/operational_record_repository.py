@@ -27,6 +27,20 @@ class OperationalRecordRepository:
         )
         return {row["code"] for row in rows}
 
+    def lookup(self, table, code, column):
+        code_column = self._code_column(table)
+        if not column.replace("_", "").isalnum():
+            raise ValueError("Invalid column: {0}".format(column))
+        rows = self._manager.query(
+            "SELECT {0} AS value FROM {1} WHERE {2} = ?".format(
+                column, table, code_column
+            ),
+            [code],
+        )
+        if not rows:
+            return None
+        return rows[0]["value"]
+
     def insert(self, table, values):
         self._code_column(table)
         columns = list(values)

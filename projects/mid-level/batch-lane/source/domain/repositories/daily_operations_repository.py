@@ -11,6 +11,9 @@ class DailyOperationsRepository(Protocol):
     def list_occurrences(self):
         ...
 
+    def has_date(self, day):
+        ...
+
     def replace_date(self, day, rows):
         ...
 

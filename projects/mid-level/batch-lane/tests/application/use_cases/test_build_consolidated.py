@@ -243,3 +243,34 @@ def test_a_group_without_deliveries_leaves_the_rates_empty(database, output_dir,
     assert performance[0]["deliveries"] == "0"
     assert performance[0]["late_rate"] == ""
     assert performance[0]["completion_rate"] == ""
+
+
+def test_a_row_for_a_closed_date_is_marked_late_arrival(database, rows, output_dir, tmp_path):
+    """A fact for a date already in daily_operations is kept and marked late_arrival."""
+    _load_fixture(database, tmp_path)
+    build_consolidated(database, str(output_dir), clock=lambda: START)
+    (tmp_path / "late-collection.csv").write_text(
+        "collection_code,client_code,region,owner,status,expected_deadline,actual_deadline,operation_date\n"
+        "COL-9,CL-1,North,Marina Costa,pending,2026-12-01,,2026-12-01\n"
+    )
+    attach_file(
+        database,
+        str(tmp_path / "late-collection.csv"),
+        "collections",
+        clock=lambda: START + timedelta(days=2),
+    )
+    run_job(database, clock=lambda: START + timedelta(days=2))
+    late = rows("SELECT late_arrival FROM collections WHERE collection_code = 'COL-9'")[0]
+    early = rows("SELECT late_arrival FROM collections WHERE collection_code = 'COL-1'")[0]
+    intake = rows(
+        "SELECT late_arrival FROM raw_intake WHERE raw_payload LIKE '%COL-9%'"
+    )[0]
+    assert late["late_arrival"] == 1
+    assert early["late_arrival"] == 0
+    assert intake["late_arrival"] == 1
+    build_consolidated(database, str(output_dir), clock=lambda: START + timedelta(days=2))
+    detail = _csv(output_dir / "2026-12-01" / "daily_operations.csv")
+    marked = next(row for row in detail if row["code"] == "COL-9")
+    kept = next(row for row in detail if row["code"] == "COL-1")
+    assert marked["late_arrival"] == "1"
+    assert kept["late_arrival"] == "0"

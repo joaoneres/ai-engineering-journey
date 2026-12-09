@@ -9,6 +9,7 @@ _COLUMNS = (
     "status",
     "operation_date",
     "execution_version",
+    "late_arrival",
 )
 _COLLECTIONS = """
 SELECT
@@ -16,6 +17,7 @@ SELECT
     collections.status,
     collections.region,
     collections.operation_date,
+    collections.late_arrival,
     clients.client_code,
     clients.name AS client_name
 FROM collections
@@ -29,6 +31,7 @@ SELECT
     collections.collection_code,
     collections.region,
     collections.operation_date,
+    deliveries.late_arrival,
     clients.client_code,
     clients.name AS client_name,
     units.unit_code
@@ -44,6 +47,7 @@ SELECT
     collections.collection_code,
     collections.region,
     collections.operation_date,
+    occurrences.late_arrival,
     clients.client_code,
     clients.name AS client_name
 FROM occurrences
@@ -59,6 +63,13 @@ _INSERT = "INSERT INTO daily_operations ({0}) VALUES ({1})".format(
 class DailyOperationsRepository:
     def __init__(self, manager):
         self._manager = manager
+
+    def has_date(self, day):
+        rows = self._manager.query(
+            "SELECT 1 AS found FROM daily_operations WHERE operation_date = ? LIMIT 1",
+            [day],
+        )
+        return bool(rows)
 
     def list_all(self):
         return self._manager.query(

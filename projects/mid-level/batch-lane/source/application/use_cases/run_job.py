@@ -11,6 +11,8 @@ from domain.exceptions import ValidationError
 from domain.services.intake import schedule_retry
 from domain.services.intake import transform
 from domain.services.intake import validate
+from domain.services.late_arrival import PERIOD_TABLES
+from domain.services.late_arrival import is_late_arrival
 from application.runtime import open_unit_of_work
 from application.use_cases.stage_log import SUCCEEDED
 from application.use_cases.stage_log import insert_stage
@@ -150,8 +152,33 @@ def _apply_row(unit_of_work, row, now):
 
 def _load(unit_of_work, row, record, now):
     """Store one transformed record and mark its intake row valid."""
+    late = 1 if _late_arrival(unit_of_work, row) else 0
+    if record.table in PERIOD_TABLES:
+        record.values["late_arrival"] = late
     unit_of_work.records.insert(record.table, record.values)
-    unit_of_work.raw_intake.mark_valid(row["id"], format_utc(now))
+    unit_of_work.raw_intake.mark_valid(row["id"], format_utc(now), late)
+
+
+def _late_arrival(unit_of_work, row):
+    try:
+        payload = json.loads(row["raw_payload"])
+    except json.JSONDecodeError:
+        payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
+    target = row["target_table"]
+    if target == "collections":
+        day = payload.get("operation_date")
+    elif target in ("deliveries", "occurrences"):
+        day = unit_of_work.records.lookup(
+            "collections", payload.get("collection_code"), "operation_date"
+        )
+    else:
+        day = None
+    closed = set()
+    if day and unit_of_work.daily_operations.has_date(day):
+        closed.add(day)
+    return is_late_arrival(target, day, closed)
 
 
 def _record_pass(unit_of_work, version, started_at, finished_at, rows_read, rows_written, rows_rejected, rows_delayed):

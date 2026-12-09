@@ -13,3 +13,6 @@ class OperationalRecordRepository(Protocol):
 
     def list_codes(self, table):
         ...
+
+    def lookup(self, table, code, column):
+        ...

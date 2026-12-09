@@ -23,7 +23,7 @@ class RawIntakeRepository(Protocol):
     def clear_wait(self, row_id):
         ...
 
-    def mark_valid(self, row_id, processed_at):
+    def mark_valid(self, row_id, processed_at, late_arrival=0):
         ...
 
     def mark_rejected(self, row_id, reason):

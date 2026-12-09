@@ -18,6 +18,7 @@ DETAIL_COLUMNS = (
     "status",
     "operation_date",
     "execution_version",
+    "late_arrival",
 )
 TOTAL_COLUMNS = (
     "operation_date",

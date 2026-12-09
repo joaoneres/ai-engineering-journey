@@ -96,6 +96,7 @@ def _line(record_type, code, collection_code, source, status, version):
         "status": status,
         "operation_date": source["operation_date"],
         "execution_version": version,
+        "late_arrival": source.get("late_arrival") or 0,
     }
 
 
