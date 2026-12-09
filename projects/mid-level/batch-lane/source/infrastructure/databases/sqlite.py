@@ -20,6 +20,7 @@ MIGRATIONS = (
     "013_late_arrival.sql",
     "014_deduplicated_status.sql",
     "015_logical_delete.sql",
+    "016_lineage.sql",
 )
 
 # Lookups use the business code. Foreign keys use the integer id.

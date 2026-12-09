@@ -19,6 +19,8 @@ from interfaces.cli.intake import ingest_sources
 from interfaces.cli.intake import enqueue_pass
 from interfaces.cli.intake import get_intake
 from interfaces.cli.intake import list_intake
+from interfaces.cli.lineage import get_lineage
+from interfaces.cli.lineage import list_lineage
 from interfaces.cli.intake import run_pass
 from interfaces.cli.occurrences import get_occurrence
 from interfaces.cli.occurrences import list_occurrences
@@ -67,6 +69,9 @@ _MENU = [
     ("Build consolidated output", build_output.run),
     ("Reprocess", reprocess.run),
     ("List daily operations", list_operations.run),
+    Separator("Lineage"),
+    ("List lineage", list_lineage.run),
+    ("Get lineage", get_lineage.run),
     Separator("Runs"),
     ("Run log", list_runs.run),
     ("Get run", get_run.run),

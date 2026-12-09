@@ -3,6 +3,9 @@ from pathlib import Path
 from domain.services.clock import format_utc, utc_now
 from domain.enums import RecordType
 from domain.enums import Stage
+from domain.services.lineage import CONSOLIDATED_STAGES
+from domain.services.lineage import consolidated_destination
+from domain.services.lineage import table_for_record_type
 from domain.services.merge import stale_dates
 from application.use_cases.stage_log import SUCCEEDED
 from application.use_cases.stage_log import insert_stage
@@ -51,6 +54,7 @@ def build_consolidated(
             0,
             detail="date:{0}".format(only_date) if only_date else None,
         )
+        _mark_lineage(unit_of_work, detail, version, finished_at)
         unit_of_work.commit()
     if detail or dropped:
         _write_files(Path(output_directory), detail, version, dropped)
@@ -113,6 +117,22 @@ def _line(record_type, code, collection_code, source, status, version):
         "execution_version": version,
         "late_arrival": source.get("late_arrival") or 0,
     }
+
+
+def _mark_lineage(unit_of_work, detail, version, updated_at):
+    for row in detail:
+        table = table_for_record_type(row["record_type"])
+        if table is None:
+            continue
+        found = unit_of_work.lineage.get(table, row["code"])
+        if found is None:
+            continue
+        found = dict(found)
+        found["stages"] = CONSOLIDATED_STAGES
+        found["destination"] = consolidated_destination(table, row["operation_date"])
+        found["execution_version"] = version
+        found["updated_at"] = updated_at
+        unit_of_work.lineage.upsert(found)
 
 
 def _grouped(detail):

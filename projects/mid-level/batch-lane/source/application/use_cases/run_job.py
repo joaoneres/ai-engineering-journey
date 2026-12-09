@@ -15,6 +15,8 @@ from domain.services.intake import transform
 from domain.services.intake import validate
 from domain.services.dedup import prefer
 from domain.services.late_arrival import PERIOD_TABLES
+from domain.services.lineage import LOAD_STAGES
+from domain.services.lineage import operational_destination
 from domain.services.late_arrival import is_late_arrival
 from application.runtime import open_unit_of_work
 from application.use_cases.stage_log import SUCCEEDED
@@ -51,7 +53,7 @@ def run_job(database_path, clock=None, execution_version=None, stage=None, pendi
             row = work[index]
             index += 1
             rows_read += 1
-            outcome = _apply_row(unit_of_work, row, started)
+            outcome = _apply_row(unit_of_work, row, started, version)
             woken = []
             if outcome == "written":
                 rows_written += 1
@@ -160,7 +162,7 @@ def _place_at_group_front(work, index, child):
     return work[:index] + rest
 
 
-def _apply_row(unit_of_work, row, now):
+def _apply_row(unit_of_work, row, now, version):
     payload = _row_payload(row)
     code = _business_code(row)
     exists = (
@@ -173,7 +175,7 @@ def _apply_row(unit_of_work, row, now):
         unit_of_work.raw_intake.mark_rejected(row["id"], str(error))
         return "rejected"
     if change is Change.DELETE:
-        return _apply_delete(unit_of_work, row, now, code)
+        return _apply_delete(unit_of_work, row, now, code, version)
     try:
         target, values = validate(unit_of_work.records, row)
     except ParentNotReady as error:
@@ -189,11 +191,11 @@ def _apply_row(unit_of_work, row, now):
         return "deduplicated"
     record = transform(target, values)
     existed = unit_of_work.records.find_id(target, code) is not None
-    _load(unit_of_work, row, record, now, existed)
+    _load(unit_of_work, row, record, now, existed, version)
     return "updated" if existed else "written"
 
 
-def _apply_delete(unit_of_work, row, now, code):
+def _apply_delete(unit_of_work, row, now, code, version):
     target = row["target_table"]
     field = SPEC[target]["code"]
     if code is None:
@@ -208,6 +210,7 @@ def _apply_delete(unit_of_work, row, now, code):
     unit_of_work.records.mark_deleted(target, code)
     _supersede(unit_of_work.raw_intake, row)
     unit_of_work.raw_intake.mark_valid(row["id"], format_utc(now), 0)
+    _record_lineage(unit_of_work, row, code, version, format_utc(now))
     return "updated"
 
 
@@ -221,7 +224,7 @@ def _wins(unit_of_work, row, code):
     return all(prefer(row, rival) for rival in rivals)
 
 
-def _load(unit_of_work, row, record, now, existed):
+def _load(unit_of_work, row, record, now, existed, version):
     """Store one transformed record and mark its intake row valid."""
     late = 1 if _late_arrival(unit_of_work, row) else 0
     if record.table in PERIOD_TABLES:
@@ -233,6 +236,21 @@ def _load(unit_of_work, row, record, now, existed):
     else:
         unit_of_work.records.insert(record.table, record.values)
     unit_of_work.raw_intake.mark_valid(row["id"], format_utc(now), late)
+    _record_lineage(unit_of_work, row, record.values[SPEC[record.table]["code"]], version, format_utc(now))
+
+
+def _record_lineage(unit_of_work, row, code, version, updated_at):
+    unit_of_work.lineage.upsert({
+        "target_table": row["target_table"],
+        "code": code,
+        "source_name": row.get("source_name") or "",
+        "source_file": row["source_file"],
+        "source_format": row["source_format"],
+        "stages": LOAD_STAGES,
+        "destination": operational_destination(row["target_table"]),
+        "execution_version": version,
+        "updated_at": updated_at,
+    })
 
 
 def _supersede(raw_intake, row):

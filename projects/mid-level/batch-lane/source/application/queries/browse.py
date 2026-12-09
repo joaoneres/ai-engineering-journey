@@ -24,3 +24,8 @@ def list_daily_operations(database_path):
 def list_operation_dates(database_path):
     with open_unit_of_work(database_path) as unit_of_work:
         return unit_of_work.daily_operations.list_dates()
+
+
+def list_lineage(database_path):
+    with open_unit_of_work(database_path) as unit_of_work:
+        return unit_of_work.lineage.list_all()
