@@ -34,11 +34,11 @@ def validate(records, row):
             continue
         if not isinstance(raw_code, str):
             raise ValidationError("invalid type: {0}".format(parent.payload))
-        found = records.find_id(parent.parent_table, raw_code)
-        if found is None:
+        found = records.get(parent.parent_table, raw_code)
+        if found is None or found.get("deleted"):
             missing.append("{0} {1}".format(parent.payload, raw_code))
             continue
-        values[parent.child_column] = found
+        values[parent.child_column] = found["id"]
     if missing:
         raise ParentNotReady("parent not found: {0}".format(", ".join(missing)))
     return target, values

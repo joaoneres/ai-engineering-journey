@@ -1,6 +1,6 @@
 """Tests for the reads that feed the screens."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from application.queries.browse import list_daily_operations
 from application.queries.browse import list_intake
@@ -34,6 +34,20 @@ def test_list_records_returns_the_destination_rows(database, output_dir, tmp_pat
     _load(database, output_dir, tmp_path)
     found = list_records(database, "clients")
     assert [row["client_code"] for row in found] == ["CL-1"]
+
+
+def test_list_records_hides_deleted_rows(database, output_dir, tmp_path):
+    """A logical delete leaves the row out of the browse list."""
+    _load(database, output_dir, tmp_path)
+    (tmp_path / "delete.csv").write_text("client_code,change\nCL-1,delete\n")
+    attach_file(
+        database,
+        str(tmp_path / "delete.csv"),
+        "clients",
+        clock=lambda: START + timedelta(minutes=1),
+    )
+    run_job(database, clock=lambda: START + timedelta(minutes=1))
+    assert list_records(database, "clients") == []
 
 
 def test_list_intake_filters_by_status(database, output_dir, tmp_path):

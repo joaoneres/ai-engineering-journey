@@ -1,7 +1,7 @@
 """Replay one date or one origin without duplicating keys or rewriting other dates."""
 
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from domain.enums import SourceName
 from domain.exceptions import FileRefusal
@@ -139,10 +139,9 @@ def _payload(row):
 
 
 def _require_date(day):
-    parts = day.split("-")
-    if len(day) != 10 or len(parts) != 3:
+    try:
+        parsed = datetime.strptime(day, "%Y-%m-%d")
+    except (TypeError, ValueError):
         raise FileRefusal("date must be YYYY-MM-DD")
-    if not all(part.isdigit() for part in parts):
-        raise FileRefusal("date must be YYYY-MM-DD")
-    if len(parts[0]) != 4 or len(parts[1]) != 2 or len(parts[2]) != 2:
+    if parsed.strftime("%Y-%m-%d") != day:
         raise FileRefusal("date must be YYYY-MM-DD")

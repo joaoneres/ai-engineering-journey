@@ -18,7 +18,6 @@ from interfaces.cli.drivers import list_drivers
 from interfaces.cli.intake import attach_file
 from interfaces.cli.intake import ingest_source
 from interfaces.cli.intake import ingest_sources
-from interfaces.cli.intake import enqueue_pass
 from interfaces.cli.intake import get_intake
 from interfaces.cli.intake import list_intake
 from interfaces.cli.audit import get_audit
@@ -46,6 +45,14 @@ from interfaces.cli.style import success
 from interfaces.cli.style import warning
 
 _EXIT = "Exit"
+
+
+def _enqueue_pass(database_path):
+    """Load Redis only when the operator queues a worker pass."""
+    from interfaces.cli.intake.enqueue_pass import run as enqueue
+    enqueue(database_path)
+
+
 _MENU = [
     Separator("Pipeline"),
     ("Run pipeline", run_pipeline.run),
@@ -55,7 +62,7 @@ _MENU = [
     ("Ingest source", ingest_source.run),
     ("Ingest all sources", ingest_sources.run),
     ("Run one pass", run_pass.run),
-    ("Enqueue one pass", enqueue_pass.run),
+    ("Enqueue one pass", _enqueue_pass),
     ("List intake rows", list_intake.run),
     ("Get intake row", get_intake.run),
     Separator("Clients"),

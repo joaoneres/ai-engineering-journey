@@ -115,3 +115,8 @@ def test_reprocess_source_rewrites_only_the_touched_date(database, rows, output_
 def test_reprocess_rejects_a_bad_date(tmp_path):
     with pytest.raises(FileRefusal, match="YYYY-MM-DD"):
         reprocess(str(tmp_path / "lane.sqlite"), str(tmp_path / "out"), day="12/01")
+
+
+def test_reprocess_rejects_an_impossible_calendar_date(tmp_path):
+    with pytest.raises(FileRefusal, match="YYYY-MM-DD"):
+        reprocess(str(tmp_path / "lane.sqlite"), str(tmp_path / "out"), day="2026-13-40")

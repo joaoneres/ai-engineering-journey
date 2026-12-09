@@ -313,6 +313,36 @@ def test_a_logical_delete_keeps_the_row(database, rows, output_dir, tmp_path):
     assert [row["code"] for row in detail] == ["COL-2"]
 
 
+def test_a_child_waits_when_the_parent_is_deleted(database, rows, tmp_path):
+    """A ticket does not bind to a client that was logically deleted."""
+    (tmp_path / "clients.csv").write_text(
+        "client_code,name,segment,city,state,region,active\n"
+        "CL-1,North Market,retail,Manaus,AM,North,true\n"
+    )
+    attach_file(database, str(tmp_path / "clients.csv"), "clients", clock=lambda: START)
+    run_job(database, clock=lambda: START)
+    (tmp_path / "delete.csv").write_text("client_code,change\nCL-1,delete\n")
+    attach_file(
+        database,
+        str(tmp_path / "delete.csv"),
+        "clients",
+        clock=lambda: START + timedelta(minutes=1),
+    )
+    run_job(database, clock=lambda: START + timedelta(minutes=1))
+    (tmp_path / "tickets.csv").write_text(
+        "ticket_code,client_code,region\nTCK-1,CL-1,North\n"
+    )
+    attach_file(
+        database,
+        str(tmp_path / "tickets.csv"),
+        "tickets",
+        clock=lambda: START + timedelta(minutes=2),
+    )
+    result = run_job(database, clock=lambda: START + timedelta(minutes=2))
+    assert result["rows_delayed"] == 1
+    assert rows("SELECT id FROM tickets") == []
+
+
 def test_an_older_change_does_not_overwrite_the_newer_row(database, rows, tmp_path):
     """An older operation_date does not replace a newer stored collection."""
     ingest_source(database, SourceName.CLIENTS_DB.value, clock=lambda: START)

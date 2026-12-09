@@ -28,7 +28,9 @@ class OperationalRecordRepository:
 
     def list_all(self, table):
         self._code_column(table)
-        return self._manager.query("SELECT * FROM {0} ORDER BY id".format(table))
+        return self._manager.query(
+            "SELECT * FROM {0} WHERE deleted = 0 ORDER BY id".format(table)
+        )
 
     def list_codes(self, table):
         column = self._code_column(table)
