@@ -1,31 +1,18 @@
 from domain.services.catalog import DESTINATIONS
 from domain.services.catalog import SPEC
+from domain.services.catalog import queue_order_sql
 
-_ORDER = """
-ORDER BY CASE target_table
-    WHEN 'clients' THEN 0
-    WHEN 'units' THEN 1
-    WHEN 'drivers' THEN 2
-    WHEN 'collections' THEN 3
-    WHEN 'tickets' THEN 4
-    WHEN 'deliveries' THEN 5
-    WHEN 'routes' THEN 6
-    WHEN 'occurrences' THEN 7
-    ELSE 8
-END,
-ingested_at DESC
-"""
 _ELIGIBLE = """
 SELECT *
 FROM raw_intake
 WHERE status = 'pending'
   AND (next_eligible_at IS NULL OR next_eligible_at <= ?)
-""" + _ORDER
+""" + queue_order_sql()
 _PENDING = """
 SELECT *
 FROM raw_intake
 WHERE status = 'pending'
-""" + _ORDER
+""" + queue_order_sql()
 _INSERT = """
 INSERT INTO raw_intake (
     source_file,

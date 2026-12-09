@@ -5,7 +5,9 @@ from pathlib import Path
 
 from domain.enums import SourceFormat
 from domain.enums import SourceName
+from domain.entities.origin_slice import OriginSlice
 from domain.exceptions import FileRefusal
+from infrastructure.factories.sources.origin_connector import OriginConnector
 from infrastructure.factories.sources.paths import clients_db_path
 
 _CLIENT_COLUMNS = (
@@ -25,7 +27,7 @@ _TICKET_COLUMNS = (
 )
 
 
-class ClientsDbConnector:
+class ClientsDbConnector(OriginConnector):
     name = SourceName.CLIENTS_DB.value
     source_format = SourceFormat.JSON.value
     target_table = "clients"
@@ -37,11 +39,11 @@ class ClientsDbConnector:
         return self._read_table("clients", _CLIENT_COLUMNS)
 
     def read_batches(self):
-        batches = [("clients", self.read())]
+        batches = [OriginSlice("clients", self.read(), self.source_format)]
         tickets = self._read_table("tickets", _TICKET_COLUMNS, missing_ok=True)
         if tickets:
-            batches.append(("tickets", tickets))
-        return batches
+            batches.append(OriginSlice("tickets", tickets, self.source_format))
+        return tuple(batches)
 
     def _read_table(self, table, columns, missing_ok=False):
         if not Path(self.path).is_file():

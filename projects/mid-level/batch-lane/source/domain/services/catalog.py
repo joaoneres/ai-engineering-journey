@@ -26,6 +26,19 @@ def destinations_label():
     return "{0}, or {1}".format(", ".join(DESTINATIONS[:-1]), DESTINATIONS[-1])
 
 
+def queue_order_sql():
+    """ORDER BY that follows DESTINATIONS, then newest ingested_at inside a table."""
+    clauses = []
+    for index, table in enumerate(DESTINATIONS):
+        clauses.append("WHEN '{0}' THEN {1}".format(table, index))
+    return (
+        "ORDER BY CASE target_table {0} ELSE {1} END, ingested_at DESC".format(
+            " ".join(clauses),
+            len(DESTINATIONS),
+        )
+    )
+
+
 def queue_rank(table):
     try:
         return DESTINATIONS.index(table)

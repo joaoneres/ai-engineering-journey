@@ -4,12 +4,14 @@ from pathlib import Path
 
 from domain.enums import SourceFormat
 from domain.enums import SourceName
+from domain.entities.origin_slice import OriginSlice
 from domain.exceptions import FileRefusal
 from infrastructure.files.read_records import read_records
+from infrastructure.factories.sources.origin_connector import OriginConnector
 from infrastructure.factories.sources.paths import deliveries_file_path
 
 
-class DeliveriesFileConnector:
+class DeliveriesFileConnector(OriginConnector):
     name = SourceName.DELIVERIES_FILE.value
     target_table = "deliveries"
 
@@ -25,14 +27,18 @@ class DeliveriesFileConnector:
 
     def read_batches(self):
         batches = [
-            (self.target_table, self.read(), self.source_format),
+            OriginSlice(self.target_table, self.read(), self.source_format),
         ]
         sibling, source_format = _routes_file(self.path)
         if sibling is not None:
             batches.append(
-                ("routes", read_records(str(sibling), source_format), source_format.value)
+                OriginSlice(
+                    "routes",
+                    read_records(str(sibling), source_format),
+                    source_format.value,
+                )
             )
-        return batches
+        return tuple(batches)
 
 
 def _routes_file(path):

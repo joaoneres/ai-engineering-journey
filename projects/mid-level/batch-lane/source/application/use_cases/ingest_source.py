@@ -48,22 +48,7 @@ def _jobs(origins):
 
 def _read_origin(source_name, path=None):
     connector = source_connector(source_name, path)
-    return connector, _batches(connector)
-
-
-def _batches(connector):
-    read_batches = getattr(connector, "read_batches", None)
-    if callable(read_batches):
-        items = read_batches()
-    else:
-        items = [(connector.target_table, connector.read())]
-    batches = []
-    for item in items:
-        if len(item) == 2:
-            batches.append((item[0], item[1], connector.source_format))
-        else:
-            batches.append(item)
-    return batches
+    return connector, connector.read_batches()
 
 
 def _read_parallel(jobs):
@@ -90,27 +75,27 @@ def _store(database_path, connector, batches, clock, execution_version):
     last_point = None
     known_origin = False
     with open_unit_of_work(database_path) as unit_of_work:
-        for target, records, source_format in batches:
-            rows_read += len(records)
+        for batch in batches:
+            rows_read += len(batch.rows)
             known = unit_of_work.raw_intake.list_payloads(
-                target,
+                batch.table,
                 source_name=connector.name,
             )
             if known:
                 known_origin = True
-            records = changed_records(records, target, known)
+            records = changed_records(batch.rows, batch.table, known)
             for record in records:
                 pending.append({
                     "source_file": source_file,
                     "source_name": connector.name,
-                    "source_format": source_format,
+                    "source_format": batch.source_format,
                     "raw_payload": json.dumps(record, ensure_ascii=False, sort_keys=True),
                     "ingested_at": format_utc(
                         moment + timedelta(microseconds=len(pending))
                     ),
-                    "target_table": target,
+                    "target_table": batch.table,
                 })
-            point = last_business_code(records, target)
+            point = last_business_code(records, batch.table)
             if point is not None:
                 last_point = point
         mode = IngestMode.INCREMENTAL if known_origin else IngestMode.BATCH

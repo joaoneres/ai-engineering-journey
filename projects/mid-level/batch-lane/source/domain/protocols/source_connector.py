@@ -11,3 +11,7 @@ class SourceConnector(Protocol):
     def read(self):
         """Return raw dictionaries from this origin."""
         ...
+
+    def read_batches(self):
+        """Return OriginSlice values, one per destination table in this origin."""
+        ...
