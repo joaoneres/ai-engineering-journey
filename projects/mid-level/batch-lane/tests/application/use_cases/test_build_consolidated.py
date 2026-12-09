@@ -5,11 +5,14 @@ import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pyarrow.parquet as pq
+
 from application.use_cases.attach_file import attach_file
 from application.use_cases.build_consolidated import build_consolidated
 from application.use_cases.ingest_source import ingest_source
 from application.use_cases.run_job import run_job
 from domain.enums import SourceName
+from infrastructure.files.write_partitions import processed_directory
 
 ROOT = Path(__file__).resolve().parents[3]
 RAW = ROOT / "data" / "sources" / "raw"
@@ -72,6 +75,7 @@ def test_no_valid_rows_writes_a_zero_log_and_no_date_folder(database, rows, outp
     assert result["rows_rejected"] == 0
     assert result["dates"] == []
     assert not output_dir.exists()
+    assert not processed_directory(output_dir).exists()
     assert rows("SELECT id FROM daily_operations") == []
     log = rows("SELECT rows_read, rows_written, rows_rejected FROM run_log")
     assert log == [{"rows_read": 0, "rows_written": 0, "rows_rejected": 0}]
@@ -130,6 +134,38 @@ def test_detail_keeps_every_valid_row_and_uses_the_collection_date(database, row
         ("occurrence", "OCC-1", ""),
     ]
     assert all(row["execution_version"] == result["execution_version"] for row in stored)
+
+
+def test_processed_parquet_is_partitioned_by_date_region_status_and_domain(
+    database, output_dir, tmp_path
+):
+    """The processed layer stores detail rows in Hive-style Parquet partitions."""
+    _load_fixture(database, tmp_path)
+    build_consolidated(database, str(output_dir), clock=lambda: START)
+    root = processed_directory(output_dir)
+    collected = (
+        root
+        / "date=2026-12-01"
+        / "region=North"
+        / "status=collected"
+        / "domain=collection"
+        / "part.parquet"
+    )
+    assert collected.is_file()
+    rows = pq.ParquetFile(str(collected)).read().to_pylist()
+    assert [row["code"] for row in rows] == ["COL-1"]
+    parts = {path.parent.parent.name for path in root.rglob("part.parquet")}
+    assert "status=collected" in parts
+    assert "status=pending" in parts
+    assert "status=delivered" in parts
+    assert "status=open" in parts
+    later = build_consolidated(
+        database,
+        str(output_dir),
+        clock=lambda: START + timedelta(minutes=5),
+    )
+    refreshed = pq.ParquetFile(str(collected)).read().to_pylist()
+    assert all(row["execution_version"] == later["execution_version"] for row in refreshed)
 
 
 def test_running_again_replaces_the_date_files(database, rows, write, output_dir, tmp_path):

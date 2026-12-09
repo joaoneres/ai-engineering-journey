@@ -7,6 +7,7 @@ from .parse_enum import parse_enum
 from .record_type import RecordType
 from .region import Region
 from .run_status import RunStatus
+from .export_format import ExportFormat
 from .ingest_mode import IngestMode
 from .source_format import SourceFormat
 from .source_name import SourceName
@@ -21,6 +22,7 @@ __all__ = [
     "RecordType",
     "Region",
     "RunStatus",
+    "ExportFormat",
     "IngestMode",
     "SourceFormat",
     "SourceName",

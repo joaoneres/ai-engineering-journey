@@ -11,7 +11,7 @@ flowchart TD
     validate["validation: accept, reject, or wait"]
     transform["transformation: build the operational record"]
     load["load: store the record"]
-    consolidate["load: consolidated daily output"]
+    consolidate["load: consolidated CSV and partitioned Parquet"]
     audit["audit: run_log for every stage"]
     clients["clients, newest ingested_at first"]
     units["units"]

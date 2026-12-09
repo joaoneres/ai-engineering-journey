@@ -25,7 +25,7 @@ Ingestion stores pending rows in `raw_intake` and writes one `ingestion` row in 
 
 Then run the pipeline. One pass validates, transforms, and loads eligible queue rows. Consolidation is the second load: it writes the daily output. Audit closes the execution, even when a stage fails. The one-minute clock stays outside this process. The menu command is one pass, not a scheduler.
 
-The date folders are `data/consolidated/YYYY-MM-DD/`. Each folder has `daily_operations.csv`, `daily_totals.csv`, `daily_status.csv`, and `daily_performance.csv`. The same detail lines land in the `daily_operations` table inside `data/sqlite/lane.sqlite`.
+The date folders are `data/consolidated/YYYY-MM-DD/`. Each folder has `daily_operations.csv`, `daily_totals.csv`, `daily_status.csv`, and `daily_performance.csv`. The same detail lines land in the `daily_operations` table inside `data/sqlite/lane.sqlite`. The processed layer is `data/processed/`, partitioned as `date=/region=/status=/domain=` Parquet files.
 
 The run log is the audit report. Each stage stores duration, status, rows read, written, inserted, updated, rejected, deduplicated, and delayed. Open it from the menu as **Run log**. The same fields go to stderr as one JSON line per stage, including a failed stage. Updated and deduplicated stay at zero until upsert and deduplication exist. Delayed counts rows that waited for a parent. A stage that raises is retried up to three times. A failed stage, or a stage that rejects or delays more than half of what it read, also writes a JSON alert line to stderr.
 
