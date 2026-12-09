@@ -1,4 +1,6 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import as_completed
 from datetime import timedelta
 
 from domain.enums import IngestMode
@@ -11,11 +13,60 @@ from application.use_cases.stage_log import SUCCEEDED
 from application.use_cases.stage_log import insert_stage
 from infrastructure.factories import source_connector
 
+# Cap concurrent origin reads. Extra origins wait. SQLite still writes one at a time.
+READ_WORKERS = 4
+
 
 def ingest_source(database_path, source_name, path=None, clock=None, execution_version=None):
     """Read one named origin into raw_intake. A later load skips codes already seen."""
+    connector, records = _read_origin(source_name, path)
+    return _store(database_path, connector, records, clock, execution_version)
+
+
+def ingest_sources(database_path, origins, clock=None, execution_version=None):
+    """Read many origins, at most READ_WORKERS at once, then write them in order."""
+    jobs = _jobs(origins)
+    if not jobs:
+        return 0
+    loaded = _read_parallel(jobs)
+    written = 0
+    for connector, records in loaded:
+        written += _store(database_path, connector, records, clock, execution_version)
+    return written
+
+
+def _jobs(origins):
+    jobs = []
+    for origin in origins:
+        if isinstance(origin, (list, tuple)):
+            path = origin[1] if len(origin) > 1 else None
+            jobs.append((origin[0], path))
+        else:
+            jobs.append((origin, None))
+    return jobs
+
+
+def _read_origin(source_name, path=None):
     connector = source_connector(source_name, path)
-    records = connector.read()
+    return connector, connector.read()
+
+
+def _read_parallel(jobs):
+    workers = min(READ_WORKERS, len(jobs))
+    if workers <= 1:
+        return [_read_origin(name, path) for name, path in jobs]
+    loaded = [None] * len(jobs)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {
+            pool.submit(_read_origin, name, path): index
+            for index, (name, path) in enumerate(jobs)
+        }
+        for future in as_completed(futures):
+            loaded[futures[future]] = future.result()
+    return loaded
+
+
+def _store(database_path, connector, records, clock, execution_version):
     moment = (clock or utc_now)()
     started_at = format_utc(moment)
     source_file = getattr(connector, "path", connector.name)

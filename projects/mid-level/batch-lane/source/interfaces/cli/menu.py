@@ -14,6 +14,7 @@ from interfaces.cli.deliveries import get_delivery
 from interfaces.cli.deliveries import list_deliveries
 from interfaces.cli.intake import attach_file
 from interfaces.cli.intake import ingest_source
+from interfaces.cli.intake import ingest_sources
 from interfaces.cli.intake import enqueue_pass
 from interfaces.cli.intake import get_intake
 from interfaces.cli.intake import list_intake
@@ -41,6 +42,7 @@ _MENU = [
     Separator("Intake"),
     ("Attach file", attach_file.run),
     ("Ingest source", ingest_source.run),
+    ("Ingest all sources", ingest_sources.run),
     ("Run one pass", run_pass.run),
     ("Enqueue one pass", enqueue_pass.run),
     ("List intake rows", list_intake.run),

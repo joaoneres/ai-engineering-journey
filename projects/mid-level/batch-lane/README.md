@@ -19,7 +19,7 @@ Attach a file, or ingest one of the four named origins. The factory picks the co
 3. `deliveries_file` reads `data/sources/raw/deliveries.parquet` into deliveries
 4. `drivers_json` reads `data/sources/json/drivers.json` into occurrences
 
-Units still come from **Attach file** (`data/sources/raw/units.csv`). Attach also stays as the path that lets the person pick the table.
+Units still come from **Attach file** (`data/sources/raw/units.csv`). Attach also stays as the path that lets the person pick the table. **Ingest all sources** reads at most four origins at the same time. Further origins wait. Writes to `lane.sqlite` stay one at a time. Docker Compose runs two RQ workers on the `lane` queue. There is no cloud cluster.
 
 Ingestion stores pending rows in `raw_intake` and writes one `ingestion` row in `run_log`. The first load of a named origin is the full batch. The next load of the same origin only enqueues business codes that are not already in `raw_intake` or in the operational table. Each origin stores its own checkpoint: last point, interval, batch, status, and quantity.
 

@@ -91,12 +91,14 @@ class ConnectionManager:
             target = str(self.database_path)
             # A file: URI keeps the shared in-memory database used by the tests.
             if target.startswith("file:"):
-                self._connection = sqlite3.connect(target, uri=True)
+                self._connection = sqlite3.connect(target, uri=True, timeout=30)
             else:
                 Path(target).parent.mkdir(parents=True, exist_ok=True)
-                self._connection = sqlite3.connect(target)
+                self._connection = sqlite3.connect(target, timeout=30)
+                self._connection.execute("PRAGMA journal_mode=WAL")
             self._connection.row_factory = sqlite3.Row
             self._connection.execute("PRAGMA foreign_keys = ON")
+            self._connection.execute("PRAGMA busy_timeout=30000")
         return self._connection
 
     def execute(self, statement, parameters=None):

@@ -2,13 +2,18 @@
 
 import shutil
 import sqlite3
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 
+from application.use_cases import ingest_source as ingest_module
 from application.use_cases.attach_file import attach_file
+from application.use_cases.ingest_source import READ_WORKERS
 from application.use_cases.ingest_source import ingest_source
+from application.use_cases.ingest_source import ingest_sources
 from application.use_cases.run_job import run_job
 from domain.enums import SourceName
 from domain.exceptions import FileRefusal
@@ -119,4 +124,42 @@ def test_incremental_ingest_enqueues_only_the_new_code(database, rows, tmp_path)
     )[0]
     assert checkpoint["last_point"] == "CL-1999"
     assert checkpoint["quantity"] == 1
+
+
+def test_ingest_sources_reads_all_origins_and_writes_in_order(database, rows):
+    """A batch of origins lands in raw_intake with one checkpoint each."""
+    names = [item.value for item in SourceName]
+    written = ingest_sources(database, names, clock=lambda: START)
+    assert written == 8 + 10 + 6 + 6
+    checkpoints = rows("SELECT source_name FROM source_checkpoint ORDER BY source_name")
+    assert [row["source_name"] for row in checkpoints] == sorted(names)
+
+
+def test_ingest_sources_empty_list_writes_nothing(tmp_path):
+    database = str(tmp_path / "lane.sqlite")
+    assert ingest_sources(database, []) == 0
+    assert not Path(database).exists()
+
+
+def test_parallel_reads_never_exceed_the_worker_cap(monkeypatch):
+    """More than four origins still run. At most four reads overlap."""
+    current = [0]
+    peak = [0]
+    lock = threading.Lock()
+
+    def fake_read(name, path=None):
+        with lock:
+            current[0] += 1
+            if current[0] > peak[0]:
+                peak[0] = current[0]
+        time.sleep(0.05)
+        with lock:
+            current[0] -= 1
+        return name, []
+
+    monkeypatch.setattr(ingest_module, "_read_origin", fake_read)
+    jobs = [("origin-{0}".format(index), None) for index in range(8)]
+    ingest_module._read_parallel(jobs)
+    assert peak[0] <= READ_WORKERS
+    assert peak[0] >= 2
 

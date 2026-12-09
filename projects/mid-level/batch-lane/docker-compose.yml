@@ -1,4 +1,4 @@
-# Local lane: Redis, one RQ worker, the dashboard, and a one-minute scheduler.
+# Local lane: Redis, two RQ workers, the dashboard, and a one-minute scheduler.
 # Containers talk to Redis on 6379. Only the high host ports are published.
 services:
   redis:
@@ -8,13 +8,24 @@ services:
     ports:
       - "16379:6379"
 
-  worker:
+  worker-1:
     build: .
     command: ["rq", "worker", "lane", "--url", "redis://redis:6379/0"]
     environment:
       REDIS_URL: redis://redis:6379/0
       PYTHONPATH: /app/source
-    # SQLite for the worker lives on the named volume, not in the image.
+    # SQLite for the workers lives on the named volume, not in the image.
+    volumes:
+      - lane-data:/app/data
+    depends_on:
+      - redis
+
+  worker-2:
+    build: .
+    command: ["rq", "worker", "lane", "--url", "redis://redis:6379/0"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      PYTHONPATH: /app/source
     volumes:
       - lane-data:/app/data
     depends_on:
