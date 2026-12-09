@@ -3,6 +3,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from domain.services.catalog import DESTINATIONS
+from domain.services.catalog import destinations_label
 from domain.services.clock import format_utc, utc_now
 from domain.services.source_delta import changed_records
 from domain.enums import SourceFormat
@@ -17,7 +18,7 @@ from application.use_cases.stage_log import insert_stage
 def attach_file(database_path, file_path, target_table, clock=None, execution_version=None):
     if target_table not in DESTINATIONS:
         raise FileRefusal(
-            "target table must be clients, units, collections, deliveries, or occurrences"
+            "target table must be {0}".format(destinations_label())
         )
     path = Path(file_path)
     source_format = SourceFormat.from_suffix(path.suffix)

@@ -1,0 +1,4 @@
+route_code,region,unit,driver_code
+RT-1,North,Manaus Hub,DRV-1
+RT-2,Southeast,Belo Horizonte Hub,DRV-2
+RT-3,South,Porto Alegre Hub,DRV-3

@@ -46,6 +46,20 @@ def test_drivers_json_reads_occurrences():
     assert records[0]["occurrence_id"] == "OCC-01"
 
 
+def test_named_origins_split_drivers_routes_and_tickets():
+    """The four origins also yield the complementary tables from the same files."""
+    drivers = dict(source_connector(SourceName.DRIVERS_JSON.value).read_batches())
+    assert [row["driver_code"] for row in drivers["drivers"]] == ["DRV-1", "DRV-2", "DRV-3"]
+    assert len(drivers["occurrences"]) == 6
+    deliveries = dict(
+        (table, rows)
+        for table, rows, _format in source_connector(SourceName.DELIVERIES_FILE.value).read_batches()
+    )
+    assert [row["route_code"] for row in deliveries["routes"]] == ["RT-1", "RT-2", "RT-3"]
+    clients = dict(source_connector(SourceName.CLIENTS_DB.value).read_batches())
+    assert [row["ticket_code"] for row in clients["tickets"]] == ["TCK-1", "TCK-2", "TCK-3"]
+
+
 def test_missing_clients_db_is_refused(tmp_path):
     with pytest.raises(FileRefusal):
         source_connector(SourceName.CLIENTS_DB.value, str(tmp_path / "missing.sqlite")).read()

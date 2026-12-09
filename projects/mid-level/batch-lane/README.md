@@ -14,10 +14,10 @@ The database file is `data/sqlite/lane.sqlite`.
 
 Attach a file, or ingest one of the four named origins. The factory picks the connector. The destination table is fixed per origin:
 
-1. `clients_db` reads `data/sources/sqlite/clients.sqlite` into clients
+1. `clients_db` reads `data/sources/sqlite/clients.sqlite` into clients and tickets
 2. `collections_api` reads `data/sources/api/collections-api.json` into collections
-3. `deliveries_file` reads `data/sources/raw/deliveries.parquet` into deliveries
-4. `drivers_json` reads `data/sources/json/drivers.json` into occurrences
+3. `deliveries_file` reads `data/sources/raw/deliveries.parquet` into deliveries and `routes.csv` beside it
+4. `drivers_json` reads `data/sources/json/drivers.json` into drivers and occurrences
 
 Units still come from **Attach file** (`data/sources/raw/units.csv`). Attach also stays as the path that lets the person pick the table. **Ingest all sources** reads at most four origins at the same time. Further origins wait. Writes to `lane.sqlite` stay one at a time. Docker Compose runs two RQ workers on the `lane` queue. There is no cloud cluster.
 
@@ -29,7 +29,7 @@ The date folders are `data/consolidated/YYYY-MM-DD/`. Each folder has `daily_ope
 
 The run log is the audit report. Each stage stores duration, status, rows read, written, inserted, updated, rejected, deduplicated, and delayed. Open it from the menu as **Run log**. The same fields go to stderr as one JSON line per stage, including a failed stage. Updated counts a stored row replaced by a newer copy of the same code. Deduplicated counts the copy that lost. Delayed counts rows that waited for a parent. A stage that raises is retried up to three times. A failed stage, or a stage that rejects or delays more than half of what it read, also writes a JSON alert line to stderr.
 
-Sync runs in the calling process until the pass finishes. It reads every pending queue row, including rows still inside their wait. A rejected row stays rejected. The menu also runs one eligible pass on its own and lists or opens clients, units, collections, deliveries, occurrences, intake rows, daily operations, and the run log. **Reprocess** repeats one date or one named origin. Unchanged payloads stay out. Other dates keep their execution version. **List lineage** and **Get lineage** show origin, stages, destination, and execution for each business key. **List change audit** and **Get change audit** show the field history of an update or delete: previous value, new value, origin, and execution.
+Sync runs in the calling process until the pass finishes. It reads every pending queue row, including rows still inside their wait. A rejected row stays rejected. The menu also runs one eligible pass on its own and lists or opens clients, units, drivers, collections, tickets, deliveries, routes, occurrences, intake rows, daily operations, and the run log. **Reprocess** repeats one date or one named origin. Unchanged payloads stay out. Other dates keep their execution version. **List lineage** and **Get lineage** show origin, stages, destination, and execution for each business key. **List change audit** and **Get change audit** show the field history of an update or delete: previous value, new value, origin, and execution.
 
 The flow is in `ingestion.md`. The delivery index is `index.html`.
 

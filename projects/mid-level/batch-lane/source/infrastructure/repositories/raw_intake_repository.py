@@ -5,10 +5,13 @@ _ORDER = """
 ORDER BY CASE target_table
     WHEN 'clients' THEN 0
     WHEN 'units' THEN 1
-    WHEN 'collections' THEN 2
-    WHEN 'deliveries' THEN 3
-    WHEN 'occurrences' THEN 4
-    ELSE 5
+    WHEN 'drivers' THEN 2
+    WHEN 'collections' THEN 3
+    WHEN 'tickets' THEN 4
+    WHEN 'deliveries' THEN 5
+    WHEN 'routes' THEN 6
+    WHEN 'occurrences' THEN 7
+    ELSE 8
 END,
 ingested_at DESC
 """

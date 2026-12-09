@@ -1,68 +1,75 @@
-[
-  {
-    "occurrence_id": "OCC-01",
-    "collection_code": "COL-2402",
-    "delivery_id": "DEL-9002",
-    "type": "delay",
-    "description": "Truck held at a highway checkpoint past the expected deadline.",
-    "timestamp": "2026-12-03T14:10:00",
-    "owner": "Bruno Alves",
-    "severity": "high",
-    "resolution_status": "open"
-  },
-  {
-    "occurrence_id": "OCC-02",
-    "collection_code": "COL-2406",
-    "delivery_id": "DEL-9004",
-    "type": "damage",
-    "description": "Carton crushed on the dock before handover.",
-    "timestamp": "2026-12-06T09:40:00",
-    "owner": "Paulo Neri",
-    "severity": "medium",
-    "resolution_status": "resolved"
-  },
-  {
-    "occurrence_id": "OCC-03",
-    "collection_code": "COL-2409",
-    "delivery_id": null,
-    "type": "address",
-    "description": "Client site was closed when the driver arrived.",
-    "timestamp": "2026-12-06T16:05:00",
-    "owner": "Paulo Neri",
-    "severity": "high",
-    "resolution_status": "open"
-  },
-  {
-    "occurrence_id": "OCC-04",
-    "collection_code": "COL-2405",
-    "delivery_id": null,
-    "type": "cancellation",
-    "description": "Customer canceled the pickup before the truck left the yard.",
-    "timestamp": "2026-12-04T11:20:00",
-    "owner": "Bruno Alves",
-    "severity": "low",
-    "resolution_status": "resolved"
-  },
-  {
-    "occurrence_id": "OCC-05",
-    "collection_code": "COL-2401",
-    "delivery_id": "DEL-9001",
-    "type": "weather",
-    "description": "Heavy rain delayed loading at the North hub.",
-    "timestamp": "2026-12-01T18:00:00",
-    "owner": "Marina Costa",
-    "severity": "low",
-    "resolution_status": "resolved"
-  },
-  {
-    "occurrence_id": "OCC-06",
-    "collection_code": "COL-2410",
-    "delivery_id": null,
-    "type": "vehicle",
-    "description": "Vehicle breakdown on the route to the South hub.",
-    "timestamp": "2026-12-07T08:30:00",
-    "owner": "Marina Costa",
-    "severity": "medium",
-    "resolution_status": "open"
-  }
-]
+{
+  "drivers": [
+    {"driver_code": "DRV-1", "region": "North"},
+    {"driver_code": "DRV-2", "region": "Southeast"},
+    {"driver_code": "DRV-3", "region": "South"}
+  ],
+  "occurrences": [
+    {
+      "occurrence_id": "OCC-01",
+      "collection_code": "COL-2402",
+      "delivery_id": "DEL-9002",
+      "type": "delay",
+      "description": "Truck held at a highway checkpoint past the expected deadline.",
+      "timestamp": "2026-12-03T14:10:00",
+      "owner": "Bruno Alves",
+      "severity": "high",
+      "resolution_status": "open"
+    },
+    {
+      "occurrence_id": "OCC-02",
+      "collection_code": "COL-2406",
+      "delivery_id": "DEL-9004",
+      "type": "damage",
+      "description": "Carton crushed on the dock before handover.",
+      "timestamp": "2026-12-06T09:40:00",
+      "owner": "Paulo Neri",
+      "severity": "medium",
+      "resolution_status": "resolved"
+    },
+    {
+      "occurrence_id": "OCC-03",
+      "collection_code": "COL-2409",
+      "delivery_id": null,
+      "type": "address",
+      "description": "Client site was closed when the driver arrived.",
+      "timestamp": "2026-12-06T16:05:00",
+      "owner": "Paulo Neri",
+      "severity": "high",
+      "resolution_status": "open"
+    },
+    {
+      "occurrence_id": "OCC-04",
+      "collection_code": "COL-2405",
+      "delivery_id": null,
+      "type": "cancellation",
+      "description": "Customer canceled the pickup before the truck left the yard.",
+      "timestamp": "2026-12-04T11:20:00",
+      "owner": "Bruno Alves",
+      "severity": "low",
+      "resolution_status": "resolved"
+    },
+    {
+      "occurrence_id": "OCC-05",
+      "collection_code": "COL-2401",
+      "delivery_id": "DEL-9001",
+      "type": "weather",
+      "description": "Heavy rain delayed loading at the North hub.",
+      "timestamp": "2026-12-01T18:00:00",
+      "owner": "Marina Costa",
+      "severity": "low",
+      "resolution_status": "resolved"
+    },
+    {
+      "occurrence_id": "OCC-06",
+      "collection_code": "COL-2410",
+      "delivery_id": null,
+      "type": "vehicle",
+      "description": "Vehicle breakdown on the route to the South hub.",
+      "timestamp": "2026-12-07T08:30:00",
+      "owner": "Marina Costa",
+      "severity": "medium",
+      "resolution_status": "open"
+    }
+  ]
+}

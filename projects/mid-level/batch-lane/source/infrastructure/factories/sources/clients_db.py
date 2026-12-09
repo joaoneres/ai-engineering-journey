@@ -8,7 +8,7 @@ from domain.enums import SourceName
 from domain.exceptions import FileRefusal
 from infrastructure.factories.sources.paths import clients_db_path
 
-_COLUMNS = (
+_CLIENT_COLUMNS = (
     "client_code",
     "name",
     "segment",
@@ -16,6 +16,12 @@ _COLUMNS = (
     "state",
     "region",
     "active",
+)
+
+_TICKET_COLUMNS = (
+    "ticket_code",
+    "client_code",
+    "region",
 )
 
 
@@ -28,6 +34,16 @@ class ClientsDbConnector:
         self.path = str(path or clients_db_path())
 
     def read(self):
+        return self._read_table("clients", _CLIENT_COLUMNS)
+
+    def read_batches(self):
+        batches = [("clients", self.read())]
+        tickets = self._read_table("tickets", _TICKET_COLUMNS, missing_ok=True)
+        if tickets:
+            batches.append(("tickets", tickets))
+        return batches
+
+    def _read_table(self, table, columns, missing_ok=False):
         if not Path(self.path).is_file():
             raise FileRefusal("file not found: {0}".format(self.path))
         try:
@@ -37,10 +53,12 @@ class ClientsDbConnector:
         connection.row_factory = sqlite3.Row
         try:
             rows = connection.execute(
-                "SELECT {0} FROM clients".format(", ".join(_COLUMNS))
+                "SELECT {0} FROM {1}".format(", ".join(columns), table)
             ).fetchall()
         except sqlite3.Error as error:
+            if missing_ok:
+                return []
             raise FileRefusal(str(error))
         finally:
             connection.close()
-        return [{column: row[column] for column in _COLUMNS} for row in rows]
+        return [{column: row[column] for column in columns} for row in rows]

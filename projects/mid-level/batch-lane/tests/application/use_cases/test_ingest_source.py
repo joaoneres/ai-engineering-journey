@@ -43,8 +43,11 @@ def test_four_origins_load_with_units_attach(database, rows, counts):
     found = counts()
     assert found["clients"] == 8
     assert found["units"] == 5
+    assert found["drivers"] == 3
     assert found["collections"] == 10
+    assert found["tickets"] == 3
     assert found["deliveries"] == 6
+    assert found["routes"] == 3
     assert found["occurrences"] == 6
     intake = rows("SELECT source_format, target_table FROM raw_intake")
     by_table = {row["target_table"]: row["source_format"] for row in intake}
@@ -70,7 +73,7 @@ def test_second_ingest_skips_codes_already_seen(database, rows):
         "SELECT last_point FROM source_checkpoint WHERE source_name = 'clients_db'"
     )[0]["last_point"]
     second = ingest_source(database, SourceName.CLIENTS_DB.value, clock=lambda: START)
-    assert first == 8
+    assert first == 11
     assert second == 0
     intake = rows("SELECT COUNT(*) AS total FROM raw_intake WHERE target_table = 'clients'")
     assert intake[0]["total"] == 8
@@ -79,10 +82,10 @@ def test_second_ingest_skips_codes_already_seen(database, rows):
         "WHERE stage = 'ingestion' ORDER BY id"
     )
     assert log[0]["detail"] == "batch"
-    assert log[0]["rows_read"] == 8
-    assert log[0]["rows_written"] == 8
+    assert log[0]["rows_read"] == 11
+    assert log[0]["rows_written"] == 11
     assert log[1]["detail"] == "incremental"
-    assert log[1]["rows_read"] == 8
+    assert log[1]["rows_read"] == 11
     assert log[1]["rows_written"] == 0
     checkpoint = rows(
         "SELECT last_point, quantity, status, batch_id, interval_start, interval_end "
@@ -156,7 +159,7 @@ def test_ingest_sources_reads_all_origins_and_writes_in_order(database, rows):
     """A batch of origins lands in raw_intake with one checkpoint each."""
     names = [item.value for item in SourceName]
     written = ingest_sources(database, names, clock=lambda: START)
-    assert written == 8 + 10 + 6 + 6
+    assert written == 8 + 3 + 10 + 6 + 3 + 3 + 6
     checkpoints = rows("SELECT source_name FROM source_checkpoint ORDER BY source_name")
     assert [row["source_name"] for row in checkpoints] == sorted(names)
 

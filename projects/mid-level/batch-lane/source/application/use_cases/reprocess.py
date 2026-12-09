@@ -10,7 +10,6 @@ from application.runtime import open_unit_of_work
 from application.use_cases.build_consolidated import build_consolidated
 from application.use_cases.ingest_source import ingest_source
 from application.use_cases.run_job import run_job
-from infrastructure.factories import source_connector
 
 
 def reprocess(
@@ -99,14 +98,12 @@ def _source(database_path, output_directory, source_name, path, clock):
 
 
 def _touched_dates(database_path, source_name, ingested_at):
-    connector = source_connector(source_name)
-    target = connector.target_table
     with open_unit_of_work(database_path) as unit_of_work:
         rows = unit_of_work.raw_intake.list_since(source_name, ingested_at)
-        payloads = [_payload(row) for row in rows]
         dates = set()
-        for payload in payloads:
-            for day in _payload_dates(unit_of_work, target, payload):
+        for row in rows:
+            payload = _payload(row)
+            for day in _payload_dates(unit_of_work, row["target_table"], payload):
                 if day:
                     dates.add(day)
         return sorted(dates)
@@ -122,10 +119,12 @@ def _payload_dates(unit_of_work, target, payload):
             "operation_date",
         )
         return [day]
-    if target == "clients":
+    if target in ("clients", "tickets"):
         return unit_of_work.daily_operations.list_dates_for("client_code", payload.get("client_code"))
     if target == "units":
         return unit_of_work.daily_operations.list_dates_for("unit_code", payload.get("unit_code"))
+    if target == "routes":
+        return unit_of_work.daily_operations.list_dates_for("unit_code", payload.get("unit"))
     return []
 
 

@@ -22,14 +22,18 @@ MIGRATIONS = (
     "015_logical_delete.sql",
     "016_lineage.sql",
     "017_change_audit.sql",
+    "018_drivers_routes_tickets.sql",
 )
 
 # Lookups use the business code. Foreign keys use the integer id.
 TABLES = {
     "clients": "client_code",
     "units": "unit_code",
+    "drivers": "driver_code",
     "collections": "collection_code",
+    "tickets": "ticket_code",
     "deliveries": "delivery_id",
+    "routes": "route_code",
     "occurrences": "occurrence_id",
     "raw_intake": "id",
     "run_log": "id",

@@ -13,6 +13,8 @@ from interfaces.cli.consolidated import list_operations
 from interfaces.cli.consolidated import reprocess
 from interfaces.cli.deliveries import get_delivery
 from interfaces.cli.deliveries import list_deliveries
+from interfaces.cli.drivers import get_driver
+from interfaces.cli.drivers import list_drivers
 from interfaces.cli.intake import attach_file
 from interfaces.cli.intake import ingest_source
 from interfaces.cli.intake import ingest_sources
@@ -30,6 +32,10 @@ from interfaces.cli.pipeline import run_pipeline
 from interfaces.cli.pipeline import sync
 from interfaces.cli.runs import get_run
 from interfaces.cli.runs import list_runs
+from interfaces.cli.routes import get_route
+from interfaces.cli.routes import list_routes
+from interfaces.cli.tickets import get_ticket
+from interfaces.cli.tickets import list_tickets
 from interfaces.cli.units import get_unit
 from interfaces.cli.units import list_units
 from interfaces.cli.style import error
@@ -58,12 +64,21 @@ _MENU = [
     Separator("Units"),
     ("List units", list_units.run),
     ("Get unit", get_unit.run),
+    Separator("Drivers"),
+    ("List drivers", list_drivers.run),
+    ("Get driver", get_driver.run),
     Separator("Collections"),
     ("List collections", list_collections.run),
     ("Get collection", get_collection.run),
+    Separator("Tickets"),
+    ("List tickets", list_tickets.run),
+    ("Get ticket", get_ticket.run),
     Separator("Deliveries"),
     ("List deliveries", list_deliveries.run),
     ("Get delivery", get_delivery.run),
+    Separator("Routes"),
+    ("List routes", list_routes.run),
+    ("Get route", get_route.run),
     Separator("Occurrences"),
     ("List occurrences", list_occurrences.run),
     ("Get occurrence", get_occurrence.run),

@@ -22,3 +22,25 @@ class DeliveriesFileConnector:
 
     def read(self):
         return read_records(self.path, SourceFormat(self.source_format))
+
+    def read_batches(self):
+        batches = [
+            (self.target_table, self.read(), self.source_format),
+        ]
+        sibling, source_format = _routes_file(self.path)
+        if sibling is not None:
+            batches.append(
+                ("routes", read_records(str(sibling), source_format), source_format.value)
+            )
+        return batches
+
+
+def _routes_file(path):
+    folder = Path(path).parent
+    for name in ("routes.csv", "routes.parquet"):
+        sibling = folder / name
+        if sibling.is_file():
+            source_format = SourceFormat.from_suffix(sibling.suffix)
+            if source_format is not None:
+                return sibling, source_format
+    return None, None

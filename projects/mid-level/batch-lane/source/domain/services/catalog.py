@@ -10,7 +10,20 @@ from domain.enums import Region
 Field = namedtuple("Field", ["name", "kind", "required"])
 Parent = namedtuple("Parent", ["payload", "parent_table", "child_column", "required"])
 
-DESTINATIONS = ("clients", "units", "collections", "deliveries", "occurrences")
+DESTINATIONS = (
+    "clients",
+    "units",
+    "drivers",
+    "collections",
+    "tickets",
+    "deliveries",
+    "routes",
+    "occurrences",
+)
+
+
+def destinations_label():
+    return "{0}, or {1}".format(", ".join(DESTINATIONS[:-1]), DESTINATIONS[-1])
 
 
 def queue_rank(table):
@@ -50,6 +63,14 @@ SPEC = {
         ),
         "parents": (),
     },
+    "drivers": {
+        "code": "driver_code",
+        "fields": (
+            Field("driver_code", "text", True),
+            Field("region", Region, True),
+        ),
+        "parents": (),
+    },
     "collections": {
         "code": "collection_code",
         "fields": (
@@ -60,6 +81,16 @@ SPEC = {
             Field("expected_deadline", "date", True),
             Field("actual_deadline", "date", False),
             Field("operation_date", "date", True),
+        ),
+        "parents": (
+            Parent("client_code", "clients", "client_id", True),
+        ),
+    },
+    "tickets": {
+        "code": "ticket_code",
+        "fields": (
+            Field("ticket_code", "text", True),
+            Field("region", Region, True),
         ),
         "parents": (
             Parent("client_code", "clients", "client_id", True),
@@ -82,6 +113,19 @@ SPEC = {
             Parent("collection_code", "collections", "collection_id", True),
             Parent("client_code", "clients", "client_id", True),
             Parent("unit", "units", "unit_id", True),
+        ),
+    },
+    "routes": {
+        "code": "route_code",
+        "fields": (
+            Field("route_code", "text", True),
+            Field("region", Region, True),
+            Field("unit", "text", True),
+            Field("driver_code", "text", False),
+        ),
+        "parents": (
+            Parent("unit", "units", "unit_id", True),
+            Parent("driver_code", "drivers", "driver_id", False),
         ),
     },
     "occurrences": {

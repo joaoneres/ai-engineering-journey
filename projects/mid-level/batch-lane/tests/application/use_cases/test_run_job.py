@@ -29,8 +29,11 @@ def test_sample_files_load_in_one_pass(database, rows, counts):
     found = counts()
     assert found["clients"] == 8
     assert found["units"] == 5
+    assert found["drivers"] == 3
     assert found["collections"] == 10
+    assert found["tickets"] == 3
     assert found["deliveries"] == 6
+    assert found["routes"] == 3
     assert found["occurrences"] == 6
     client = rows("SELECT active FROM clients WHERE client_code = 'CL-1001'")[0]
     assert client["active"] == 1
@@ -65,7 +68,7 @@ def test_missing_parent_waits_and_then_loads(database, rows, counts):
     assert second["rows_read"] == 0
     ingest_source(database, SourceName.CLIENTS_DB.value, clock=lambda: START)
     third = run_job(database, clock=lambda: START + timedelta(minutes=5))
-    assert third["rows_written"] == 18
+    assert third["rows_written"] == 21
     assert counts()["collections"] == 10
     loaded = rows("SELECT rejection_reason, status FROM raw_intake WHERE target_table = 'collections'")
     assert all(row["status"] == "valid" and row["rejection_reason"] is None for row in loaded)

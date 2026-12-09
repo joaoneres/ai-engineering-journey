@@ -139,13 +139,13 @@
             <td><span class="priority medium">Médio</span></td>
             <td>Quatro fontes</td>
             <td>API, banco, CSV ou Parquet e JSON, cada uma com formato e frequência próprios.</td>
-            <td>Feito. Fábrica escolhe API, banco, arquivo ou JSON. As quatro origens entram em raw_intake. O anexo de arquivo continua no menu.</td>
+            <td>Feito. Fábrica escolhe API, banco, arquivo ou JSON. Banco traz clientes e tickets. Arquivo traz entregas e rotas. JSON traz motoristas e ocorrências. O anexo de arquivo continua no menu.</td>
           </tr>
           <tr>
             <td><span class="priority medium">Médio</span></td>
             <td>Batch e incremental</td>
             <td>Carga inicial completa. Depois, só o intervalo que mudou.</td>
-            <td>Feito. A primeira ingestão da origem é batch. A seguinte só enfileira código de negócio que ainda não está no raw_intake nem na tabela operacional.</td>
+            <td>Feito. A primeira ingestão da origem é batch. A seguinte só enfileira payload que mudou naquela origem.</td>
           </tr>
           <tr>
             <td><span class="priority medium">Médio</span></td>

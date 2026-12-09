@@ -13,12 +13,24 @@ class Unit(OperationalRecord):
     table = "units"
 
 
+class Driver(OperationalRecord):
+    table = "drivers"
+
+
 class Collection(OperationalRecord):
     table = "collections"
 
 
+class Ticket(OperationalRecord):
+    table = "tickets"
+
+
 class Delivery(OperationalRecord):
     table = "deliveries"
+
+
+class Route(OperationalRecord):
+    table = "routes"
 
 
 class Occurrence(OperationalRecord):
@@ -28,8 +40,11 @@ class Occurrence(OperationalRecord):
 _TYPES = {
     Client.table: Client,
     Unit.table: Unit,
+    Driver.table: Driver,
     Collection.table: Collection,
+    Ticket.table: Ticket,
     Delivery.table: Delivery,
+    Route.table: Route,
     Occurrence.table: Occurrence,
 }
 

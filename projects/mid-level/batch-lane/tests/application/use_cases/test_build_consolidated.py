@@ -211,7 +211,7 @@ def test_sample_files_file_a_delivery_under_the_collection_date(database, rows, 
     attach_file(database, str(RAW / "units.csv"), "units", clock=lambda: START)
     run_job(database, clock=lambda: START)
     result = build_consolidated(database, str(output_dir), clock=lambda: START)
-    assert result["rows_read"] == 35
+    assert result["rows_read"] == 44
     assert result["rows_written"] == 22
     with (ROOT / "data" / "sources" / "api" / "collections-api.json").open(encoding="utf-8") as handle:
         collections = json.load(handle)

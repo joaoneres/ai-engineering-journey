@@ -19,8 +19,8 @@ READ_WORKERS = 4
 
 def ingest_source(database_path, source_name, path=None, clock=None, execution_version=None):
     """Read one named origin into raw_intake. A later load skips unchanged payloads from that origin."""
-    connector, records = _read_origin(source_name, path)
-    return _store(database_path, connector, records, clock, execution_version)
+    connector, batches = _read_origin(source_name, path)
+    return _store(database_path, connector, batches, clock, execution_version)
 
 
 def ingest_sources(database_path, origins, clock=None, execution_version=None):
@@ -30,8 +30,8 @@ def ingest_sources(database_path, origins, clock=None, execution_version=None):
         return 0
     loaded = _read_parallel(jobs)
     written = 0
-    for connector, records in loaded:
-        written += _store(database_path, connector, records, clock, execution_version)
+    for connector, batches in loaded:
+        written += _store(database_path, connector, batches, clock, execution_version)
     return written
 
 
@@ -48,7 +48,22 @@ def _jobs(origins):
 
 def _read_origin(source_name, path=None):
     connector = source_connector(source_name, path)
-    return connector, connector.read()
+    return connector, _batches(connector)
+
+
+def _batches(connector):
+    read_batches = getattr(connector, "read_batches", None)
+    if callable(read_batches):
+        items = read_batches()
+    else:
+        items = [(connector.target_table, connector.read())]
+    batches = []
+    for item in items:
+        if len(item) == 2:
+            batches.append((item[0], item[1], connector.source_format))
+        else:
+            batches.append(item)
+    return batches
 
 
 def _read_parallel(jobs):
@@ -66,33 +81,43 @@ def _read_parallel(jobs):
     return loaded
 
 
-def _store(database_path, connector, records, clock, execution_version):
+def _store(database_path, connector, batches, clock, execution_version):
     moment = (clock or utc_now)()
     started_at = format_utc(moment)
     source_file = getattr(connector, "path", connector.name)
-    rows_read = len(records)
+    rows_read = 0
+    pending = []
+    last_point = None
+    known_origin = False
     with open_unit_of_work(database_path) as unit_of_work:
-        known = unit_of_work.raw_intake.list_payloads(
-            connector.target_table,
-            source_name=connector.name,
-        )
-        mode = IngestMode.INCREMENTAL if known else IngestMode.BATCH
-        records = changed_records(records, connector.target_table, known)
-        pending = []
-        for index, record in enumerate(records):
-            pending.append({
-                "source_file": source_file,
-                "source_name": connector.name,
-                "source_format": connector.source_format,
-                "raw_payload": json.dumps(record, ensure_ascii=False, sort_keys=True),
-                "ingested_at": format_utc(moment + timedelta(microseconds=index)),
-                "target_table": connector.target_table,
-            })
+        for target, records, source_format in batches:
+            rows_read += len(records)
+            known = unit_of_work.raw_intake.list_payloads(
+                target,
+                source_name=connector.name,
+            )
+            if known:
+                known_origin = True
+            records = changed_records(records, target, known)
+            for record in records:
+                pending.append({
+                    "source_file": source_file,
+                    "source_name": connector.name,
+                    "source_format": source_format,
+                    "raw_payload": json.dumps(record, ensure_ascii=False, sort_keys=True),
+                    "ingested_at": format_utc(
+                        moment + timedelta(microseconds=len(pending))
+                    ),
+                    "target_table": target,
+                })
+            point = last_business_code(records, target)
+            if point is not None:
+                last_point = point
+        mode = IngestMode.INCREMENTAL if known_origin else IngestMode.BATCH
         unit_of_work.raw_intake.add_pending(pending)
         finished_at = format_utc(moment)
         version = execution_version or started_at
         previous = unit_of_work.checkpoints.get(connector.name)
-        last_point = last_business_code(records, connector.target_table)
         if last_point is None and previous is not None:
             last_point = previous["last_point"]
         unit_of_work.checkpoints.upsert({

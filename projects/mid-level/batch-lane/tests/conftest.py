@@ -48,11 +48,20 @@ def write(database):
 
 @pytest.fixture
 def counts(rows):
-    """Return the row counts of the five operational tables."""
+    """Return the row counts of the operational tables."""
     def count():
         return {
             name: rows("SELECT COUNT(*) AS count FROM {0}".format(name))[0]["count"]
-            for name in ("clients", "units", "collections", "deliveries", "occurrences")
+            for name in (
+                "clients",
+                "units",
+                "drivers",
+                "collections",
+                "tickets",
+                "deliveries",
+                "routes",
+                "occurrences",
+            )
         }
 
     return count
