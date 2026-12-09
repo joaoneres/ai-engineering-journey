@@ -1,4 +1,5 @@
 from infrastructure.databases.sqlite import ConnectionManager
+from infrastructure.repositories.change_audit_repository import ChangeAuditRepository
 from infrastructure.repositories.daily_operations_repository import DailyOperationsRepository
 from infrastructure.repositories.lineage_repository import LineageRepository
 from infrastructure.repositories.operational_record_repository import OperationalRecordRepository
@@ -16,6 +17,7 @@ class SqliteUnitOfWork:
         self.run_log = RunLogRepository(self._manager)
         self.checkpoints = SourceCheckpointRepository(self._manager)
         self.lineage = LineageRepository(self._manager)
+        self.change_audit = ChangeAuditRepository(self._manager)
 
     def __enter__(self):
         self._manager.initialize()

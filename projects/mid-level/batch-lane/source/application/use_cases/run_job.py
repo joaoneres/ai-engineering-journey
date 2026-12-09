@@ -9,6 +9,7 @@ from domain.enums import Stage
 from domain.exceptions import BusinessRuleError
 from domain.exceptions import ParentNotReady
 from domain.exceptions import ValidationError
+from domain.services.audit import field_changes
 from domain.services.cdc import resolve_change
 from domain.services.intake import schedule_retry
 from domain.services.intake import transform
@@ -207,7 +208,13 @@ def _apply_delete(unit_of_work, row, now, code, version):
     if not _wins(unit_of_work, row, code):
         unit_of_work.raw_intake.mark_deduplicated(row["id"])
         return "deduplicated"
+    previous = unit_of_work.records.get(target, code)
     unit_of_work.records.mark_deleted(target, code)
+    after = dict(previous)
+    after["deleted"] = 1
+    _record_audit(
+        unit_of_work, row, code, version, format_utc(now), Change.DELETE, previous, after
+    )
     _supersede(unit_of_work.raw_intake, row)
     unit_of_work.raw_intake.mark_valid(row["id"], format_utc(now), 0)
     _record_lineage(unit_of_work, row, code, version, format_utc(now))
@@ -230,13 +237,43 @@ def _load(unit_of_work, row, record, now, existed, version):
     if record.table in PERIOD_TABLES:
         record.values["late_arrival"] = late
     record.values["deleted"] = 0
+    previous = None
     if existed:
+        previous = unit_of_work.records.get(record.table, record.values[SPEC[record.table]["code"]])
         unit_of_work.records.update(record.table, record.values)
         _supersede(unit_of_work.raw_intake, row)
     else:
         unit_of_work.records.insert(record.table, record.values)
     unit_of_work.raw_intake.mark_valid(row["id"], format_utc(now), late)
-    _record_lineage(unit_of_work, row, record.values[SPEC[record.table]["code"]], version, format_utc(now))
+    code = record.values[SPEC[record.table]["code"]]
+    if existed:
+        _record_audit(
+            unit_of_work,
+            row,
+            code,
+            version,
+            format_utc(now),
+            Change.UPDATE,
+            previous,
+            record.values,
+        )
+    _record_lineage(unit_of_work, row, code, version, format_utc(now))
+
+
+def _record_audit(unit_of_work, row, code, version, recorded_at, change, before, after):
+    for item in field_changes(row["target_table"], before, after):
+        unit_of_work.change_audit.append({
+            "target_table": row["target_table"],
+            "code": code,
+            "field": item["field"],
+            "before_value": item["before_value"],
+            "after_value": item["after_value"],
+            "change": change.value,
+            "source_name": row.get("source_name") or "",
+            "source_file": row["source_file"],
+            "execution_version": version,
+            "recorded_at": recorded_at,
+        })
 
 
 def _record_lineage(unit_of_work, row, code, version, updated_at):

@@ -5,6 +5,9 @@ class OperationalRecordRepository(Protocol):
     def find_id(self, table, code):
         ...
 
+    def get(self, table, code):
+        ...
+
     def insert(self, table, values):
         ...
 

@@ -19,6 +19,8 @@ from interfaces.cli.intake import ingest_sources
 from interfaces.cli.intake import enqueue_pass
 from interfaces.cli.intake import get_intake
 from interfaces.cli.intake import list_intake
+from interfaces.cli.audit import get_audit
+from interfaces.cli.audit import list_audit
 from interfaces.cli.lineage import get_lineage
 from interfaces.cli.lineage import list_lineage
 from interfaces.cli.intake import run_pass
@@ -72,6 +74,9 @@ _MENU = [
     Separator("Lineage"),
     ("List lineage", list_lineage.run),
     ("Get lineage", get_lineage.run),
+    Separator("Change audit"),
+    ("List change audit", list_audit.run),
+    ("Get change audit", get_audit.run),
     Separator("Runs"),
     ("Run log", list_runs.run),
     ("Get run", get_run.run),

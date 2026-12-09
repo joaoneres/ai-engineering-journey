@@ -29,3 +29,10 @@ def list_operation_dates(database_path):
 def list_lineage(database_path):
     with open_unit_of_work(database_path) as unit_of_work:
         return unit_of_work.lineage.list_all()
+
+
+def list_change_audit(database_path, target_table=None, code=None):
+    with open_unit_of_work(database_path) as unit_of_work:
+        if target_table is None:
+            return unit_of_work.change_audit.list_all()
+        return unit_of_work.change_audit.list_for(target_table, code)

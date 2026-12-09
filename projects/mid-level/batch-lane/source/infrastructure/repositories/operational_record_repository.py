@@ -16,6 +16,16 @@ class OperationalRecordRepository:
             return None
         return rows[0]["id"]
 
+    def get(self, table, code):
+        column = self._code_column(table)
+        rows = self._manager.query(
+            "SELECT * FROM {0} WHERE {1} = ?".format(table, column),
+            [code],
+        )
+        if not rows:
+            return None
+        return rows[0]
+
     def list_all(self, table):
         self._code_column(table)
         return self._manager.query("SELECT * FROM {0} ORDER BY id".format(table))
