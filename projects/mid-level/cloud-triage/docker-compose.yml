@@ -1,0 +1,82 @@
+name: cloud-triage
+
+x-app: &app
+  build: .
+  image: cloud-triage-app:local
+  env_file: .env
+  environment:
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    REDIS_URL: redis://redis:6379/0
+    SQS_ENDPOINT_URL: http://elasticmq:9324
+    SQS_QUEUE_URL: http://elasticmq:9324/000000000000/cloud-triage-local-queue
+    SQS_DLQ_URL: http://elasticmq:9324/000000000000/cloud-triage-local-dlq
+    WEBHOOK_URL: http://webhook-receiver:8090/webhook
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    elasticmq:
+      condition: service_started
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: cloud_triage
+      POSTGRES_PASSWORD: cloud_triage
+      POSTGRES_DB: cloud_triage
+    ports:
+      - "5440:5432"
+    volumes:
+      - cloud_triage_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cloud_triage -d cloud_triage"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6390:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  elasticmq:
+    image: softwaremill/elasticmq-native:1.6.11
+    ports:
+      - "9324:9324"
+      - "9325:9325"
+    volumes:
+      - ./support/elasticmq.conf:/opt/elasticmq.conf:ro
+
+  webhook-receiver:
+    build: .
+    image: cloud-triage-app:local
+    command: ["python", "tools/webhook_receiver.py"]
+    env_file: .env
+    ports:
+      - "8090:8090"
+
+  api:
+    <<: *app
+    command: ["python", "-m", "interfaces.api.app"]
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "interfaces.worker.main"]
+
+volumes:
+  cloud_triage_pgdata:

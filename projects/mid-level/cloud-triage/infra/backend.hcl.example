@@ -1,0 +1,6 @@
+# Copy to infra/backend.hcl (ignored by git) with the bucket created by
+# infra/bootstrap, then from infra/network:
+#   terraform init -backend-config=../backend.hcl
+# and from infra/envs/<env>:
+#   terraform init -backend-config=../../backend.hcl
+bucket = "cloud-triage-tfstate-<account id>"

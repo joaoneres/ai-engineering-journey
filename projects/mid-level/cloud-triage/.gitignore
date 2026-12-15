@@ -1,0 +1,23 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+infra/**/*.auto.tfvars
+infra/**/secrets.tfvars
+infra/**/.terraform.lock.hcl.bak
+build/
+
+# Local evaluation runs
+evaluations/*.json
+infra/backend.hcl
+infra/**/build/
