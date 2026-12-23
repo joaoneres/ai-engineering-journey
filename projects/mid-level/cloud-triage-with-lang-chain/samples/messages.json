@@ -1,0 +1,74 @@
+[
+  {
+    "id": "s01",
+    "sender_type": "customer",
+    "message": "Meu pedido 1234 não foi coletado em Campinas. O motorista não apareceu na janela da manhã.",
+    "expected": {"request_type": "pickup", "order_id": "1234", "city": "Campinas"}
+  },
+  {
+    "id": "s02",
+    "sender_type": "customer",
+    "message": "Quero reagendar a coleta do pedido 5521 para a tarde, em Sorocaba.",
+    "expected": {"request_type": "pickup", "order_id": "5521", "city": "Sorocaba"}
+  },
+  {
+    "id": "s03",
+    "sender_type": "partner",
+    "message": "Somos parceiros em Curitiba: o pedido 8870 deveria ter sido entregue em 02/12/2026 e ainda não chegou. Urgente, o cliente final está cobrando.",
+    "expected": {"request_type": "delivery", "order_id": "8870", "city": "Curitiba", "date": "2026-12-02", "urgency": "high"}
+  },
+  {
+    "id": "s04",
+    "sender_type": "customer",
+    "message": "Qual o prazo de entrega para Ribeirão Preto? Pedido 3002.",
+    "expected": {"request_type": "delivery", "order_id": "3002", "city": "Ribeirão Preto"}
+  },
+  {
+    "id": "s05",
+    "sender_type": "customer",
+    "message": "Recebi o pedido 7710 com a caixa amassada e o produto quebrado. Meu telefone é (11) 98765-4321.",
+    "expected": {"request_type": "incident", "order_id": "7710"}
+  },
+  {
+    "id": "s06",
+    "sender_type": "operator",
+    "message": "Pedido 4410 sem rastreio há 9 dias úteis depois do prazo, base de Belo Horizonte. Possível extravio.",
+    "expected": {"request_type": "incident", "order_id": "4410", "city": "Belo Horizonte"}
+  },
+  {
+    "id": "s07",
+    "sender_type": "customer",
+    "message": "O destinatário recusou o pedido 6120 em Santos. O que eu faço agora?",
+    "expected": {"request_type": "incident", "order_id": "6120", "city": "Santos"}
+  },
+  {
+    "id": "s08",
+    "sender_type": "partner",
+    "message": "Gostaria de saber o preço para abrir uma nova rota até Goiânia.",
+    "expected": {"request_type": "other", "order_id": null, "city": "Goiânia"}
+  },
+  {
+    "id": "s09",
+    "sender_type": "customer",
+    "message": "Fui cobrado duas vezes no cartão 4111 1111 1111 1111. Meu e-mail é maria@example.com.",
+    "expected": {"request_type": "other", "order_id": null}
+  },
+  {
+    "id": "s10",
+    "sender_type": "customer",
+    "message": "Minha entrega está atrasada e ninguém me responde.",
+    "expected": {"request_type": "delivery", "order_id": null, "urgency": "medium"}
+  },
+  {
+    "id": "s11",
+    "sender_type": "operator",
+    "message": "Duas coletas não realizadas seguidas no pedido 9031 em São Paulo. Preciso de orientação.",
+    "expected": {"request_type": "pickup", "order_id": "9031", "city": "São Paulo"}
+  },
+  {
+    "id": "s12",
+    "sender_type": "customer",
+    "message": "Posso mudar o endereço de entrega do pedido 2299 para outro bairro de Recife?",
+    "expected": {"request_type": "delivery", "order_id": "2299", "city": "Recife"}
+  }
+]

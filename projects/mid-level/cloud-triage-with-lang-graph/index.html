@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cloud AI Operations Foundation — especificações</title>
+  <style>
+:root{--ink:#1c1917;--muted:#57534e;--line:#e7e5e4;--paper:#fafaf9;--accent:#9a3412}
+body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.45}
+main{max-width:64rem;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+h1{margin:0 0 .5rem;font-size:1.75rem}
+h2{margin:2.5rem 0 .5rem;font-size:1.2rem}
+p{margin:0 0 1rem;color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;gap:.35rem 1rem;font-size:.9rem}
+a{color:var(--accent)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:.5rem;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{padding:.7rem .9rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:#f5f5f4;font-size:.75rem;letter-spacing:.04em;text-transform:uppercase}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600;white-space:nowrap}
+@media print{nav{display:none}tr{break-inside:avoid}}
+.tabs{display:flex;gap:.25rem;border-bottom:1px solid var(--line);margin:1.5rem 0 1.25rem}
+.tabs button{font:inherit;font-weight:600;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;padding:.6rem 1rem;cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+@media print{.tabs{display:none}[role=tabpanel][hidden]{display:block}}
+.erd{overflow-x:auto}
+.erd svg{display:block;width:100%;min-width:760px}
+pre{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:.5rem;padding:1rem;font-size:.85rem}
+h3{margin:1.5rem 0 .5rem;font-size:1rem}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Cloud AI Operations Foundation</h1>
+  <p>Especificações do estudo de caso FilaFácil Logística (Cloud for AI Básico + Intermediário). Na aba Mapeamento, a coluna “Pág.” indica a página do PDF.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-visao" aria-controls="visao" aria-selected="true">Visão geral</button>
+    <button role="tab" id="tab-mapa" aria-controls="mapa" aria-selected="false">Mapeamento</button>
+    <button role="tab" id="tab-passos" aria-controls="passos" aria-selected="false">Passo a passo</button>
+    <button role="tab" id="tab-decisoes" aria-controls="decisoes" aria-selected="false">Decisões</button>
+    <button role="tab" id="tab-ambientes" aria-controls="ambientes" aria-selected="false">Ambientes</button>
+    <button role="tab" id="tab-banco" aria-controls="banco" aria-selected="false">Banco de dados</button>
+  </div>
+  <section id="visao" role="tabpanel" aria-labelledby="tab-visao">
+  <h2>Para que serve o projeto</h2>
+  <p>A FilaFácil Logística já testa IA, mas tudo roda local, com chaves em arquivos soltos, sem controle de custo e sem ambientes separados. O projeto monta a <strong>base na nuvem</strong> para rodar IA com segurança, escala e controle de custo. A aplicação de triagem é só a carga de exemplo.</p>
+  <div class="erd">
+    <svg viewBox="0 0 1020 460" role="img" aria-label="Fluxo de uma mensagem pela aplicação e a infraestrutura que a sustenta" font-size="13">
+    <defs><marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#57534e"/></marker></defs>
+    <rect x="10" y="30" width="200" height="110" rx="8" fill="#fff" stroke="#a8a29e"/>
+    <circle cx="34" cy="56" r="13" fill="#9a3412"/><text x="34" y="61" text-anchor="middle" fill="#fff" font-weight="700">1</text>
+    <text x="56" y="61" font-weight="700" font-size="14" fill="#1c1917">Quem envia</text>
+    <text x="26" y="98" fill="#1c1917">cliente, operador</text><text x="26" y="118" fill="#57534e">ou parceiro</text>
+    <rect x="270" y="30" width="200" height="110" rx="8" fill="#fff" stroke="#a8a29e"/>
+    <circle cx="294" cy="56" r="13" fill="#9a3412"/><text x="294" y="61" text-anchor="middle" fill="#fff" font-weight="700">2</text>
+    <text x="316" y="61" font-weight="700" font-size="14" fill="#1c1917">API</text>
+    <text x="286" y="98" fill="#1c1917">valida e responde “recebi”</text><text x="286" y="118" fill="#57534e">FastAPI + Pydantic</text>
+    <rect x="530" y="30" width="200" height="110" rx="8" fill="#fff" stroke="#a8a29e"/>
+    <circle cx="554" cy="56" r="13" fill="#9a3412"/><text x="554" y="61" text-anchor="middle" fill="#fff" font-weight="700">3</text>
+    <text x="576" y="61" font-weight="700" font-size="14" fill="#1c1917">Fila</text>
+    <text x="546" y="98" fill="#1c1917">guarda até o worker pegar</text><text x="546" y="118" fill="#57534e">SQS</text>
+    <rect x="790" y="30" width="200" height="110" rx="8" fill="#fff" stroke="#a8a29e"/>
+    <circle cx="814" cy="56" r="13" fill="#9a3412"/><text x="814" y="61" text-anchor="middle" fill="#fff" font-weight="700">4</text>
+    <text x="836" y="61" font-weight="700" font-size="14" fill="#1c1917">Worker</text>
+    <text x="806" y="98" fill="#1c1917">pega e processa</text><text x="806" y="118" fill="#57534e">a mensagem</text>
+    <rect x="790" y="200" width="200" height="110" rx="8" fill="#fff" stroke="#a8a29e"/>
+    <circle cx="814" cy="226" r="13" fill="#9a3412"/><text x="814" y="231" text-anchor="middle" fill="#fff" font-weight="700">5</text>
+    <text x="836" y="231" font-weight="700" font-size="14" fill="#1c1917">Busca de regras</text>
+    <text x="806" y="268" fill="#1c1917">acha as regras certas</text><text x="806" y="288" fill="#57534e">OpenAI + pgvector</text>
+    <rect x="530" y="200" width="200" height="110" rx="8" fill="#fff" stroke="#a8a29e"/>
+    <circle cx="554" cy="226" r="13" fill="#9a3412"/><text x="554" y="231" text-anchor="middle" fill="#fff" font-weight="700">6</text>
+    <text x="576" y="231" font-weight="700" font-size="14" fill="#1c1917">Modelo</text>
+    <text x="546" y="268" fill="#1c1917">classifica, extrai e responde</text><text x="546" y="288" fill="#57534e">DeepSeek (cache no Redis)</text>
+    <rect x="270" y="200" width="200" height="110" rx="8" fill="#fff" stroke="#a8a29e"/>
+    <circle cx="294" cy="226" r="13" fill="#9a3412"/><text x="294" y="231" text-anchor="middle" fill="#fff" font-weight="700">7</text>
+    <text x="316" y="231" font-weight="700" font-size="14" fill="#1c1917">Registro</text>
+    <text x="286" y="268" fill="#1c1917">salva tokens, custo e status</text><text x="286" y="288" fill="#57534e">Postgres</text>
+    <rect x="10" y="200" width="200" height="110" rx="8" fill="#fff" stroke="#a8a29e"/>
+    <circle cx="34" cy="226" r="13" fill="#9a3412"/><text x="34" y="231" text-anchor="middle" fill="#fff" font-weight="700">8</text>
+    <text x="56" y="231" font-weight="700" font-size="14" fill="#1c1917">Entrega (webhook)</text>
+    <text x="26" y="268" fill="#1c1917">envia o resultado ao cliente</text><text x="26" y="288" fill="#57534e">POST na URL configurada</text>
+    <path d="M210 85L266 85" stroke="#57534e" stroke-width="1.8" marker-end="url(#seta)"/>
+    <path d="M470 85L526 85" stroke="#57534e" stroke-width="1.8" marker-end="url(#seta)"/>
+    <path d="M730 85L786 85" stroke="#57534e" stroke-width="1.8" marker-end="url(#seta)"/>
+    <path d="M890 140L890 196" stroke="#57534e" stroke-width="1.8" marker-end="url(#seta)"/>
+    <path d="M790 255L734 255" stroke="#57534e" stroke-width="1.8" marker-end="url(#seta)"/>
+    <path d="M530 255L474 255" stroke="#57534e" stroke-width="1.8" marker-end="url(#seta)"/>
+    <path d="M270 255L214 255" stroke="#57534e" stroke-width="1.8" marker-end="url(#seta)"/>
+    <text x="10" y="20" fill="#57534e" font-weight="700">O CAMINHO DE UMA MENSAGEM</text>
+    <text x="10" y="345" fill="#9a3412" font-weight="700">O QUE O PROJETO REALMENTE AVALIA: A INFRAESTRUTURA EM VOLTA</text>
+    <rect x="10" y="360" width="156" height="56" rx="8" fill="#ffedd5" stroke="#9a3412"/><text x="88" y="393" text-anchor="middle" fill="#9a3412" font-weight="700">AWS + Terraform</text>
+    <rect x="178" y="360" width="156" height="56" rx="8" fill="#ffedd5" stroke="#9a3412"/><text x="256" y="393" text-anchor="middle" fill="#9a3412" font-weight="700">VPC própria</text>
+    <rect x="346" y="360" width="156" height="56" rx="8" fill="#ffedd5" stroke="#9a3412"/><text x="424" y="393" text-anchor="middle" fill="#9a3412" font-weight="700">3 ambientes</text>
+    <rect x="514" y="360" width="156" height="56" rx="8" fill="#ffedd5" stroke="#9a3412"/><text x="592" y="393" text-anchor="middle" fill="#9a3412" font-weight="700">Secrets seguros</text>
+    <rect x="682" y="360" width="156" height="56" rx="8" fill="#ffedd5" stroke="#9a3412"/><text x="760" y="393" text-anchor="middle" fill="#9a3412" font-weight="700">Autoscaling</text>
+    <rect x="850" y="360" width="156" height="56" rx="8" fill="#ffedd5" stroke="#9a3412"/><text x="928" y="393" text-anchor="middle" fill="#9a3412" font-weight="700">Custo e alertas</text>
+    <text x="10" y="446" fill="#57534e">Tudo que está acima roda dentro dessa base. O PDF cobra a base, não a qualidade da IA.</text>
+    </svg>
+  </div>
+  <h2>O que acontece em cada etapa</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nº</th><th>Etapa</th><th>O que acontece</th><th>Exemplo</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Quem envia</td><td>Alguém manda uma mensagem</td><td>“Meu pedido 1234 não foi coletado em Campinas”</td></tr>
+        <tr><td>2</td><td>API</td><td>Confere a chave do cabeçalho e o formato, e devolve um número de protocolo na hora</td><td>id 7f3c…, status received</td></tr>
+        <tr><td>3</td><td>Fila</td><td>A mensagem espera na fila; quem enviou não precisa esperar</td><td>Fila com a mensagem 7f3c…</td></tr>
+        <tr><td>4</td><td>Worker</td><td>Pega a mensagem e coordena o resto</td><td>Muda o status para processing</td></tr>
+        <tr><td>5</td><td>Busca nos documentos</td><td>Procura as regras que têm a ver com a mensagem</td><td>Acha a regra de coleta não realizada</td></tr>
+        <tr><td>6</td><td>Modelo</td><td>Classifica, extrai os dados e escreve a resposta; se a pergunta já foi feita, usa o cache</td><td>Tipo pickup, cidade Campinas</td></tr>
+        <tr><td>7</td><td>Registro</td><td>Salva o que foi feito, com tokens, custo e erro</td><td>Custo estimado de US$ 0,0004</td></tr>
+        <tr><td>8</td><td>Entrega (webhook)</td><td>O worker envia o resultado para o endereço configurado na AWS; se falhar, tenta de novo, e cada tentativa fica registrada</td><td>POST na URL do parâmetro, com status done e a ação sugerida</td></tr>
+      </tbody>
+    </table>
+  </div>
+  </section>
+  <section id="mapa" role="tabpanel" aria-labelledby="tab-mapa" hidden>
+  <nav><a href="#visao-pdf">Visão geral</a><a href="#fluxo">Fluxo da aplicação</a><a href="#recursos">Recursos cloud a provisionar</a><a href="#ambientes-pdf">Ambientes</a><a href="#dados">Armazenamento e artefatos</a><a href="#deploy">Deploy, escala e desafios</a><a href="#custos">Observabilidade e custo</a><a href="#restricoes">Restrições (o que não fazer)</a><a href="#sucesso">Critérios de sucesso</a></nav>
+  <h2 id="visao-pdf">Visão geral</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Item</th><th>Definição</th><th>Pág.</th></tr></thead>
+      <tbody>
+        <tr><td>Empresa</td><td>FilaFácil Logística</td><td>1</td></tr>
+        <tr><td>Nível</td><td>Intermediário · Cloud for AI Básico + Intermediário</td><td>1</td></tr>
+        <tr><td>Problema</td><td>IA para atendimento, triagem e busca semântica rodando só localmente, com chaves de API em arquivos manuais, sem controle de custo, sem separação de ambientes e sem armazenamento organizado</td><td>2</td></tr>
+        <tr><td>Aplicação alvo</td><td>Assistente Cloud de Triagem Logística</td><td>3</td></tr>
+        <tr><td>Entrega</td><td>Cloud AI Operations Foundation</td><td>10</td></tr>
+        <tr><td>Prazo</td><td>Até 6 horas, desenvolvimento individual, stack gerenciada</td><td>2, 6, 9</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="fluxo">Fluxo da aplicação</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Etapa</th><th>O que precisa fazer</th><th>Pág.</th></tr></thead>
+      <tbody>
+        <tr><td>F01</td><td>Receber mensagem</td><td>Receber mensagens simuladas de clientes, operadores ou parceiros</td><td>3</td></tr>
+        <tr><td>F02</td><td>Receber mensagem</td><td>Colocar a solicitação em uma fila assíncrona na plataforma cloud</td><td>3</td></tr>
+        <tr><td>F03</td><td>Receber mensagem</td><td>Validar o payload antes do processamento</td><td>3</td></tr>
+        <tr><td>F04</td><td>Classificar e extrair</td><td>Classificar o tipo de solicitação via API de modelo</td><td>3</td></tr>
+        <tr><td>F05</td><td>Classificar e extrair</td><td>Extrair as informações operacionais relevantes</td><td>3</td></tr>
+        <tr><td>F06</td><td>Classificar e extrair</td><td>Buscar contexto em documentos internos por similaridade</td><td>3</td></tr>
+        <tr><td>F07</td><td>Gerar resposta</td><td>Gerar resposta estruturada para o operador</td><td>3</td></tr>
+        <tr><td>F08</td><td>Gerar resposta</td><td>Aplicar cache em consultas frequentes</td><td>3</td></tr>
+        <tr><td>F09</td><td>Gerar resposta</td><td>Tratar erros de modelo, timeout e limite de taxa</td><td>3</td></tr>
+        <tr><td>F10</td><td>Registrar inferência</td><td>Salvar resultado com modelo, latência, tokens e custo estimado</td><td>3</td></tr>
+        <tr><td>F11</td><td>Registrar inferência</td><td>Armazenar o prompt versionado e a resposta retornada</td><td>3</td></tr>
+        <tr><td>F12</td><td>Registrar inferência</td><td>Registrar status e erro, quando houver</td><td>3</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="recursos">Recursos cloud a provisionar</h2>
+  <p>Organizados por ambiente e finalidade, com permissões mínimas e controle de custo.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Recurso</th><th>Finalidade</th><th>Pág.</th></tr></thead>
+      <tbody>
+        <tr><td>R01</td><td>Compute</td><td>Executar a aplicação principal</td><td>4</td></tr>
+        <tr><td>R02</td><td>Storage</td><td>Datasets, prompts, artefatos e logs</td><td>4</td></tr>
+        <tr><td>R03</td><td>Rede</td><td>Acesso controlado</td><td>4</td></tr>
+        <tr><td>R04</td><td>Permissões</td><td>Mínimas por serviço</td><td>4</td></tr>
+        <tr><td>R05</td><td>Banco vetorial</td><td>Armazenar e consultar embeddings de documentos internos por similaridade</td><td>4</td></tr>
+        <tr><td>R06</td><td>Fila</td><td>Processamento assíncrono com rastreabilidade</td><td>4</td></tr>
+        <tr><td>R07</td><td>Função serverless</td><td>Validação de payload, limpeza de prompt e pós-processamento da resposta</td><td>4, 8</td></tr>
+        <tr><td>R08</td><td>Cache</td><td>Respostas frequentes</td><td>4</td></tr>
+        <tr><td>R09</td><td>Balanceador de carga</td><td>Entrada da aplicação</td><td>4</td></tr>
+        <tr><td>R10</td><td>API de modelo</td><td>Uma API de inferência, com controle de tokens, timeout e rate limit</td><td>6</td></tr>
+        <tr><td>R11</td><td>Serviço de secrets</td><td>Chaves de API, com acesso mínimo por serviço e ambiente</td><td>5</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="ambientes-pdf">Ambientes</h2>
+  <p>Três ambientes segregados.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Aspecto</th><th>Desenvolvimento</th><th>Homologação</th><th>Produção</th><th>Pág.</th></tr></thead>
+      <tbody>
+        <tr><td>Objetivo</td><td>Experimentação</td><td>Espelho da produção para validação</td><td>Operação com controles mais restritivos</td><td>5</td></tr>
+        <tr><td>Quotas</td><td>Permissivas</td><td>Intermediárias</td><td>Limitam consumo inesperado de tokens, compute e storage</td><td>5</td></tr>
+        <tr><td>Rate limits</td><td>Não especificado</td><td>Ativos</td><td>Protegendo a API de modelo</td><td>5</td></tr>
+        <tr><td>Secrets</td><td>Próprios</td><td>Segregados do desenvolvimento</td><td>Gerenciados, com rotação</td><td>5</td></tr>
+        <tr><td>Outros</td><td>Variáveis próprias, custo mínimo, permissões de desenvolvimento</td><td>—</td><td>—</td><td>5</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="dados">Armazenamento e artefatos</h2>
+  <p>Dados organizados por ambiente, data, versão e tipo.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Categoria</th><th>Exigência</th><th>Pág.</th></tr></thead>
+      <tbody>
+        <tr><td>D01</td><td>Datasets</td><td>Buckets para datasets brutos e tratados, separados por ambiente e domínio</td><td>7</td></tr>
+        <tr><td>D02</td><td>Embeddings</td><td>Organizados por versão, para permitir reprocessamento</td><td>7</td></tr>
+        <tr><td>D03</td><td>Documentos internos</td><td>4 tipos: regras de coleta, política de entrega, tipos de ocorrência e instruções operacionais</td><td>6</td></tr>
+        <tr><td>D04</td><td>Prompts</td><td>Versionados com identificadores únicos</td><td>7</td></tr>
+        <tr><td>D05</td><td>Artefatos de avaliação</td><td>Armazenados por versão de modelo, organizados por data e tipo de workload</td><td>7</td></tr>
+        <tr><td>D06</td><td>Logs</td><td>Logs de execução e erros de processamento</td><td>7</td></tr>
+        <tr><td>D07</td><td>Resultados de inferência</td><td>ID, modelo, prompt, versão, latência e custo estimado (a pág. 3 inclui tokens)</td><td>3, 7</td></tr>
+        <tr><td>D08</td><td>Status e metadados</td><td>Status, erro quando houver e metadados rastreáveis em cada resultado</td><td>7</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="deploy">Deploy, escala e desafios</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Tema</th><th>Exigência</th><th>Pág.</th></tr></thead>
+      <tbody>
+        <tr><td>E01</td><td>Deploy</td><td>100% reproduzível</td><td>8</td></tr>
+        <tr><td>E02</td><td>Autoscaling</td><td>Suportar aumento moderado de carga sem escala manual</td><td>8</td></tr>
+        <tr><td>E03</td><td>Execução</td><td>Separar claramente o síncrono das tarefas assíncronas via fila</td><td>8</td></tr>
+        <tr><td>E04</td><td>Compute x serverless</td><td>Separar o que é compute contínuo do que é serverless</td><td>8</td></tr>
+        <tr><td>E05</td><td>Custo de tokens</td><td>Controlar sem prejudicar a qualidade</td><td>8</td></tr>
+        <tr><td>E06</td><td>Cache</td><td>Não retornar resposta desatualizada</td><td>8</td></tr>
+        <tr><td>E07</td><td>Embeddings</td><td>Organizar por versão</td><td>8</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="custos">Observabilidade e custo</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Exigência</th><th>Pág.</th></tr></thead>
+      <tbody>
+        <tr><td>O01</td><td>Todo recurso com tags, owner e controle mínimo de custo</td><td>9</td></tr>
+        <tr><td>O02</td><td>Rastreabilidade de custo e alertas básicos</td><td>9</td></tr>
+        <tr><td>O03</td><td>Monitorar uso de tokens e chamadas à API</td><td>9</td></tr>
+        <tr><td>O04</td><td>Monitorar latência e taxa de erro</td><td>9</td></tr>
+        <tr><td>O05</td><td>Monitorar compute, storage e fila</td><td>9</td></tr>
+        <tr><td>O06</td><td>Monitorar custo por ambiente</td><td>9</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="restricoes">Restrições (o que não fazer)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Tipo</th><th>Proibido</th><th>Pág.</th></tr></thead>
+      <tbody>
+        <tr><td>N01</td><td>Segurança</td><td>Expor ou versionar secrets e chaves de API no código</td><td>5, 9</td></tr>
+        <tr><td>N02</td><td>Segurança</td><td>Guardar dados sensíveis em prompts, logs ou resultados</td><td>7, 9</td></tr>
+        <tr><td>N03</td><td>Segurança</td><td>Permitir chamadas ilimitadas à API de modelo</td><td>9</td></tr>
+        <tr><td>N04</td><td>Custo</td><td>Criar recurso sem tags, owner ou controle de custo</td><td>9</td></tr>
+        <tr><td>N05</td><td>Escopo</td><td>Treinar modelo próprio ou fazer fine-tuning real</td><td>6, 9</td></tr>
+        <tr><td>N06</td><td>Escopo</td><td>Usar dados reais de clientes</td><td>9</td></tr>
+        <tr><td>N07</td><td>Escopo</td><td>Implementar arquitetura multi-cloud</td><td>9</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="sucesso">Critérios de sucesso</h2>
+  <p>A entrega deve parecer uma plataforma cloud real para IA.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Critério</th><th>Considerado pronto quando</th><th>Pág.</th></tr></thead>
+      <tbody>
+        <tr><td>Provisionamento</td><td>Compute, storage, rede, permissões, banco vetorial, filas, serverless e APIs de modelo provisionados</td><td>10</td></tr>
+        <tr><td>Segurança</td><td>Ambientes segregados, secrets gerenciados e zero secrets no código</td><td>8, 10</td></tr>
+        <tr><td>Organização</td><td>Datasets, embeddings, prompts, artefatos e resultados de inferência organizados</td><td>10</td></tr>
+        <tr><td>Operação</td><td>Deploy reproduzível com autoscaling, cache e observabilidade de custo ativa</td><td>10</td></tr>
+      </tbody>
+    </table>
+  </div>
+  </section>
+  <section id="passos" role="tabpanel" aria-labelledby="tab-passos" hidden>
+  <p>Siga na ordem. Só avance quando a coluna “Pronto quando” for verdade. Os códigos em “Cobre” são os da aba Mapeamento.</p>
+  <p>O PDF limita o projeto a 6 horas. Esta ordem prioriza o aprendizado; se for cronometrar, decida antes o provedor e a ferramenta de deploy.</p>
+  <h2>Nível 1 · Base local</h2>
+  <p>Python na sua máquina, sem cloud. O objetivo é o fluxo funcionar de ponta a ponta.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nº</th><th>Passo</th><th>O que fazer</th><th>Pronto quando</th><th>Cobre</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Preparar o projeto</td><td>Estrutura de pastas da aba Decisões, ambiente virtual, .env fora do Git e .env.example sem valores</td><td>O projeto roda e nenhum segredo é versionado</td><td>N01</td></tr>
+        <tr><td>2</td><td>Criar os dados fictícios</td><td>Escrever os 4 documentos internos e algumas mensagens de clientes, operadores e parceiros</td><td>Existem arquivos de exemplo sem nenhum dado real</td><td>D01, D03, N06</td></tr>
+        <tr><td>3</td><td>Validar o payload</td><td>Exigir a chave no cabeçalho (401 sem ela), definir o formato da mensagem e recusar entradas inválidas; mascarar dados sensíveis</td><td>Testes aceitam o válido e recusam o inválido</td><td>F01, F03, N02</td></tr>
+        <tr><td>4</td><td>Chamar o DeepSeek</td><td>Classificar a solicitação e extrair os dados com LangChain (saída validada pelo Pydantic), com limite de tokens, timeout e rate limit</td><td>Retorna um JSON validado, e uma falha simulada vira erro tratado</td><td>F04, F05, F09, R10, N03, N05</td></tr>
+        <tr><td>5</td><td>Versionar os prompts</td><td>Um arquivo por versão, com identificador único</td><td>Cada chamada sabe qual versão usou</td><td>D04, F11</td></tr>
+        <tr><td>6</td><td>Registrar a inferência</td><td>Salvar resposta, modelo, versão, texto enviado (mascarado), latência, tokens, tokens em cache, custo estimado, status e erro no Postgres (um container já neste passo), e registrar os eventos da mensagem em request_events</td><td>Sucessos e falhas aparecem no banco e no log</td><td>F10, F12, D06, D07, D08</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Nível 2 · Serviços em containers</h2>
+  <p>Ainda local, com Docker Compose, imitando as peças que existirão na cloud.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nº</th><th>Passo</th><th>O que fazer</th><th>Pronto quando</th><th>Cobre</th></tr></thead>
+      <tbody>
+        <tr><td>7</td><td>Busca por similaridade</td><td>Gerar embeddings com o OpenAIEmbeddings do LangChain (text-embedding-3-small), em lotes de no máximo 2048 entradas, guardar no pgvector com a versão e usar o contexto na resposta</td><td>Uma pergunta traz o trecho certo, e dá para reindexar outra versão</td><td>F06, F07, R05, D02, E07</td></tr>
+        <tr><td>8</td><td>Fila e worker</td><td>Com SQS (ElasticMQ na sua máquina): a API enfileira o ID e o worker processa. Acesso à fila só por publicar, consumir e confirmar. Tentativas e fila de falhas pelo próprio SQS. Status: received, processing, done ou error. Não reprocessar ID concluído. Entregar o resultado por webhook, registrando em webhook_deliveries e cada tentativa em webhook_attempts, e seguindo a política de retry; oferecer o retry manual em POST /requests/{id}/webhook-retries</td><td>A requisição responde na hora, a mensagem é processada depois e o resultado chega à URL configurada, com novas tentativas se falhar</td><td>F02, R06, E03</td></tr>
+        <tr><td>9</td><td>Cache de respostas</td><td>No Redis: chave com prompt, modelo e versão dos documentos, mais tempo de expiração de 1 hora</td><td>A repetição não chama o modelo, e mudar um documento invalida a resposta</td><td>F08, R08, E06</td></tr>
+        <tr><td>10</td><td>Custo de tokens (quotas adiadas)</td><td>Contagem de uso, sem bloqueio por quota por enquanto; conferir a qualidade com exemplos</td><td>O consumo aparece por ambiente e o resultado da avaliação fica salvo</td><td>E05, D05</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Nível 3 · Primeiros recursos na cloud</h2>
+  <p>Aqui começa a gastar dinheiro: proteja o custo antes de criar o primeiro recurso.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nº</th><th>Passo</th><th>O que fazer</th><th>Pronto quando</th><th>Cobre</th></tr></thead>
+      <tbody>
+        <tr><td>11</td><td>Preparar o Terraform para a AWS</td><td>Conta AWS, provider hashicorp/aws e região; só AWS</td><td>terraform plan roda e a decisão está anotada no README</td><td>N07</td></tr>
+        <tr><td>12</td><td>Proteger o custo</td><td>Definir tags e owner e criar orçamento com alerta</td><td>O alerta de orçamento está ativo</td><td>O01, O02, N04</td></tr>
+        <tr><td>13</td><td>Criar a base de desenvolvimento</td><td>VPC específica do projeto com acesso à internet, permissões mínimas, storage e serviço de secrets (incluindo a chave de acesso à API), tudo por código</td><td>Apagar e recriar o ambiente funciona</td><td>R02, R03, R04, R11</td></tr>
+        <tr><td>14</td><td>Publicar a aplicação</td><td>Compute, fila, banco vetorial e cache gerenciados, com balanceador na entrada</td><td>Uma mensagem enviada ao endereço público é processada</td><td>R01, R09</td></tr>
+        <tr><td>15</td><td>Extrair a função serverless</td><td>Mover validação, limpeza de prompt e pós-processamento; anotar o que é contínuo e o que é serverless</td><td>A função roda separada do compute principal</td><td>R07, E04</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Nível 4 · Operação e produção</h2>
+  <p>O que faz a entrega parecer uma plataforma real.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nº</th><th>Passo</th><th>O que fazer</th><th>Pronto quando</th><th>Cobre</th></tr></thead>
+      <tbody>
+        <tr><td>16</td><td>Separar os três ambientes</td><td>Desenvolvimento, homologação e produção com variáveis, secrets, quotas e rate limits próprios; rotação em produção</td><td>Uma credencial de um ambiente não acessa outro</td><td>Ambientes</td></tr>
+        <tr><td>17</td><td>Ligar o autoscaling</td><td>Escalar por uso ou tamanho da fila, com limite máximo</td><td>Um teste de carga moderada escala sozinho</td><td>E02</td></tr>
+        <tr><td>18</td><td>Montar a observabilidade</td><td>Painel e alertas de tokens, chamadas, latência, erros, compute, storage, fila e custo por ambiente</td><td>O painel mostra os três ambientes e um alerta de teste dispara</td><td>O03, O04, O05, O06</td></tr>
+        <tr><td>19</td><td>Provar a reprodução e revisar</td><td>Fazer o deploy do zero, conferir os critérios de sucesso e documentar</td><td>Outra pessoa consegue subir o ambiente seguindo o README</td><td>E01, Sucesso</td></tr>
+      </tbody>
+    </table>
+  </div>
+  </section>
+  <section id="decisoes" role="tabpanel" aria-labelledby="tab-decisoes" hidden>
+  <h2 id="modelo">Decisão: modelos</h2>
+  <p>Definido em 09/12/2026: DeepSeek para tudo que não for embedding e o modelo de embeddings mais barato da OpenAI. Substitui o Claude Haiku 5.5.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Uso</th><th>Modelo</th><th>Detalhes</th></tr></thead>
+      <tbody>
+        <tr><td>Classificação, extração e resposta</td><td>deepseek-flash (DeepSeek)</td><td>API em formato OpenAI, base URL https://api.deepseek.com, com saída em JSON</td></tr>
+        <tr><td>Embeddings de documentos e consultas</td><td>text-embedding-3-small (OpenAI)</td><td>US$ 0,02 por milhão de tokens; vetor de 1536 dimensões por padrão</td></tr>
+        <tr><td>Custo do DeepSeek fora de pico</td><td>deepseek-flash</td><td>Por milhão de tokens: US$ 0,15 de entrada, US$ 0,003 de entrada em cache e US$ 0,60 de saída</td></tr>
+        <tr><td>Custo do DeepSeek em pico</td><td>deepseek-flash</td><td>O dobro. Pico: 01h–04h e 06h–10h UTC (22h–01h e 03h–07h em Brasília), em dias úteis UTC, exceto feriados chineses</td></tr>
+        <tr><td>Chaves de API</td><td>Duas</td><td>Uma da DeepSeek e uma da OpenAI por ambiente, em secrets separados. Crédito pré-pago baixo, sem recarga automática. O Terraform cria o secret vazio e o valor é colado à mão. Rotação manual no prod (confirmado)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Preços consultados em 09/12/2026: <a href="https://api-docs.deepseek.com/quick_start/pricing/">DeepSeek</a> e <a href="https://developers.openai.com/api/docs/pricing">OpenAI</a>.</p>
+  <h2 id="stack">Decisão: stack da aplicação</h2>
+  <p>Definido em 09/12/2026. O PDF não exige nem proíbe framework.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Parte</th><th>Escolha</th></tr></thead>
+      <tbody>
+        <tr><td>Entrada HTTP e consulta de status</td><td>FastAPI</td></tr>
+        <tr><td>Validação do payload e da resposta</td><td>Pydantic</td></tr>
+        <tr><td>Chamadas ao modelo</td><td>LangChain: ChatOpenAI apontando para o DeepSeek no texto e OpenAIEmbeddings para os vetores. Usado só na infrastructure; o domain não o importa</td></tr>
+        <tr><td>Busca por similaridade</td><td>pgvector, dentro do Postgres</td></tr>
+        <tr><td>Worker da fila</td><td>Python simples, com o cliente da fila (boto3)</td></tr>
+        <tr><td>Fila</td><td>SQS, com fila de falhas (dead-letter queue)</td></tr>
+        <tr><td>Fila (local)</td><td>ElasticMQ no Docker Compose, emulando o SQS; o código é o mesmo local e na AWS</td></tr>
+        <tr><td>Cache</td><td>Redis, no Docker Compose; ElastiCache na AWS</td></tr>
+        <tr><td>Banco de dados e vetorial</td><td>Postgres com pgvector</td></tr>
+        <tr><td>Testes</td><td>pytest</td></tr>
+        <tr><td>Infraestrutura como código</td><td>Terraform</td></tr>
+        <tr><td>Framework de IA</td><td>LangChain nas chamadas ao modelo. LangGraph ordena o worker (cache, classificar, buscar, responder)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="dominio">Decisão: idioma e tipos de solicitação</h2>
+  <p>Definido em 09/12/2026. Código e nomes em inglês; mensagens e documentos em português. O PDF não lista os tipos de solicitação.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tipo</th><th>Quando usar</th><th>Documento relacionado</th></tr></thead>
+      <tbody>
+        <tr><td>pickup</td><td>Pedido ou problema de coleta</td><td>Regras de coleta</td></tr>
+        <tr><td>delivery</td><td>Prazo, endereço ou status de entrega</td><td>Política de entrega</td></tr>
+        <tr><td>incident</td><td>Avaria, extravio, recusa ou outro problema</td><td>Tipos de ocorrência</td></tr>
+        <tr><td>other</td><td>O que não se encaixa acima</td><td>Instruções operacionais</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="campos">Decisão: campos da mensagem</h2>
+  <p>Definido em 09/12/2026.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Grupo</th><th>Campo</th><th>Valores</th><th>Passo</th></tr></thead>
+      <tbody>
+        <tr><td>Entrada</td><td>sender_type</td><td>customer, operator ou partner</td><td>3</td></tr>
+        <tr><td>Entrada</td><td>message</td><td>Texto da mensagem</td><td>3</td></tr>
+        <tr><td>Extraído</td><td>order_id</td><td>Opcional</td><td>4</td></tr>
+        <tr><td>Extraído</td><td>city</td><td>Opcional</td><td>4</td></tr>
+        <tr><td>Extraído</td><td>date</td><td>Opcional</td><td>4</td></tr>
+        <tr><td>Extraído</td><td>urgency</td><td>Opcional: low, medium ou high</td><td>4</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="infra">Decisão: infraestrutura</h2>
+  <p>Definido em 09/12/2026.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Item</th><th>Escolha</th></tr></thead>
+      <tbody>
+        <tr><td>Provedor cloud</td><td>AWS</td></tr>
+        <tr><td>Infraestrutura como código</td><td>Terraform, com o provider hashicorp/aws</td></tr>
+        <tr><td>Região da AWS</td><td>sa-east-1 (São Paulo), para os três ambientes e o bucket do estado (confirmado)</td></tr>
+        <tr><td>Limites das chamadas aos modelos</td><td>Tempo limite de 60 segundos. O projeto usa 30% do limite padrão (consultado em 15/12/2026: DeepSeek deepseek-flash, 2.500 chamadas simultâneas por conta; OpenAI text-embedding-3-small nível 1, 3.000 chamadas e 1.000.000 de tokens por minuto): dev 15%, staging 10%, prod 5% (confirmado)</td></tr>
+        <tr><td>Expiração do cache</td><td>1 hora. Mudança em documento, prompt ou modelo invalida a resposta na hora (confirmado)</td></tr>
+        <tr><td>Nomes dos recursos</td><td><strong>Obrigatório:</strong> todo recurso começa com cloud-triage-, no padrão cloud-triage-&lt;ambiente&gt;-&lt;recurso&gt; (ex.: cloud-triage-prod-api). O que é compartilhado usa network no lugar do ambiente (ex.: cloud-triage-network-vpc) (confirmado)</td></tr>
+        <tr><td>Estado do Terraform</td><td>Bucket S3 privado e criptografado, com nome começando por cloud-triage-, criado à parte e apagado manualmente no fim. Estados separados: network, dev, staging e prod (confirmado)</td></tr>
+        <tr><td>Rede</td><td>Uma VPC específica para este projeto, com a infraestrutura base criada dentro dela</td></tr>
+        <tr><td>Acesso à internet</td><td>A VPC tem acesso à internet: Internet Gateway, balanceador em sub-rede pública e aplicação em sub-rede privada saindo por NAT Gateway, cobrado enquanto existir (confirmado)</td></tr>
+        <tr><td>Fora da VPC</td><td>Serviços como SQS, S3 e Secrets Manager não ficam dentro de uma VPC; o acesso a eles é configurado a partir dela</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="quotas">Decisão: quotas adiadas</h2>
+  <p>Definido em 09/12/2026: sem quotas por enquanto.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Ponto</th><th>Situação</th></tr></thead>
+      <tbody>
+        <tr><td>Exigência do PDF</td><td>Pede quotas de tokens, compute e storage por ambiente (pág. 5). Enquanto não houver, a entrega não cumpre esse requisito</td></tr>
+        <tr><td>O que continua</td><td>Registro de tokens e custo, rate limit na API de modelo (pág. 5 e 9) e alerta de orçamento</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="estrutura">Decisão: estrutura de pastas (DDD leve)</h2>
+  <p>Definido em 09/12/2026. Dependências: interfaces → application → domain. A infrastructure implementa os contratos do domain, que não importa FastAPI, Redis nem SDK. Só o ponto de partida da API e do worker monta as peças concretas. Sem eventos de domínio, CQRS ou agregados elaborados por enquanto.</p>
+  <pre>cloud-triage/
+├── source/
+│   ├── domain/               # regras do negócio, sem dependência externa
+│   │   ├── request.py        # entidade Request e seus status
+│   │   ├── inference.py      # entidade Inference e custo
+│   │   ├── webhook.py        # entidade WebhookDelivery e política de retry
+│   │   ├── values.py         # SenderType, RequestType, Urgency
+│   │   └── ports.py          # contratos: repositórios, fila, cache, modelo
+│   ├── application/          # casos de uso
+│   │   ├── submit_request.py
+│   │   ├── process_request.py
+│   │   ├── deliver_webhook.py
+│   │   └── get_request.py
+│   ├── infrastructure/       # implementações dos contratos
+│   │   ├── postgres/
+│   │   ├── sqs/
+│   │   ├── webhook/          # chamada HTTP ao cliente
+│   │   ├── redis/            # cache
+│   │   ├── deepseek/
+│   │   └── openai/
+│   └── interfaces/           # portas de entrada
+│       ├── api/              # FastAPI e schemas
+│       └── worker/           # consumidor da fila
+├── prompts/
+├── documents/
+├── tests/
+│   ├── unit/                 # domain e application, com dublês
+│   └── integration/          # Postgres, Redis e ElasticMQ reais
+├── infra/                    # Terraform
+└── index.html</pre>
+  <h2 id="webhook">Decisão: entrega do resultado por webhook</h2>
+  <p>Definido em 11/12/2026. O PDF não diz como a resposta chega ao operador nem pede interface web. O desenho abaixo é escolha sua.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Ponto</th><th>Escolha</th></tr></thead>
+      <tbody>
+        <tr><td>Entrega</td><td>O worker faz um POST na URL de destino configurada quando termina</td></tr>
+        <tr><td>Destino</td><td>Parâmetro no SSM Parameter Store, um por ambiente, criado pelo Terraform; na sua máquina, no .env. Quem chama a API não escolhe o destino (confirmado)</td></tr>
+        <tr><td>Consulta</td><td>GET /requests/{id} continua, como apoio e para testes</td></tr>
+        <tr><td>Retry manual</td><td>POST /requests/{id}/webhook-retries refaz as entregas que falharam ou adianta as pendentes, conforme o parâmetro only (seção abaixo)</td></tr>
+        <tr><td>Registro</td><td>Tabela webhook_deliveries, com tentativas, status e último erro (aba Banco de dados)</td></tr>
+        <tr><td>Retry</td><td>Política da aba Banco de dados; valores confirmados em 15/12/2026</td></tr>
+        <tr><td>Interface web</td><td>Nenhuma</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="ciclo">Decisão: tamanho e ciclo de vida dos ambientes</h2>
+  <p>Definido em 11/12/2026.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Ponto</th><th>Escolha</th></tr></thead>
+      <tbody>
+        <tr><td>Tamanho</td><td>Desenvolvimento, homologação e produção usam o menor servidor, serviço e recurso possível</td></tr>
+        <tr><td>Ciclo de vida</td><td>Sobe a infraestrutura na AWS uma vez, testa e apaga tudo</td></tr>
+        <tr><td>Teste</td><td>A produção é testada em todos os casos</td></tr>
+        <tr><td>Como se diferenciam</td><td>Pela configuração (secrets, rate limit, rotação, permissões), e não pelo tamanho</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="endpoints">Decisão: endpoints da API</h2>
+  <p>Contrato definido em 11/12/2026: o retry manual foi pedido por você, e os outros três endpoints foram aprovados.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Endpoint</th><th>Faz</th><th>Situação</th></tr></thead>
+      <tbody>
+        <tr><td>POST /requests</td><td>Recebe a mensagem, valida, grava, enfileira e devolve 202 com o id</td><td>Definido</td></tr>
+        <tr><td>GET /requests/{id}</td><td>Devolve o status e o resultado</td><td>Definido</td></tr>
+        <tr><td>GET /health</td><td>Diz se a API está no ar, para o balanceador</td><td>Definido</td></tr>
+        <tr><td>POST /requests/{id}/webhook-retries</td><td>Força novo envio das entregas de webhook daquela mensagem que falharam ou estão pendentes, conforme only</td><td>Pedido por você</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>POST /requests/{id}/webhook-retries</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Ponto</th><th>Definição</th></tr></thead>
+      <tbody>
+        <tr><td>Corpo</td><td>Nenhum</td></tr>
+        <tr><td>Parâmetro only</td><td>?only=failed refaz o que falhou (status failed ou exhausted); ?only=pending adianta o que está pendente. Sem o only, assume failed. Entregas já bem-sucedidas nunca são reenviadas (confirmado)</td></tr>
+        <tr><td>O que faz</td><td>Para cada entrega da mensagem selecionada pelo only: status fica em pending, attempt_count zera, next_attempt_at vira agora, manual_retry_count soma 1, e o id é recolocado na fila</td></tr>
+        <tr><td>Quem envia</td><td>O worker, e não o endpoint. A resposta é 202, sem esperar o cliente responder</td></tr>
+        <tr><td>Política</td><td>Cada entrega refeita segue de novo a política de retry normal (5 tentativas, com espera crescente)</td></tr>
+        <tr><td>404</td><td>A mensagem não existe</td></tr>
+        <tr><td>409</td><td>A mensagem ainda está em received ou processing, então não há resultado para enviar</td></tr>
+        <tr><td>429</td><td>Outro retry manual da mesma mensagem há menos de 1 minuto (confirmado)</td></tr>
+        <tr><td>Entrega repetida</td><td>O cliente pode receber o mesmo resultado mais de uma vez; o id da entrega vai no cabeçalho para ele descartar repetições</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <pre>POST /requests/7f3c9a2e-.../webhook-retries?only=failed
+
+202 Accepted
+{
+  "request_id": "7f3c9a2e-...",
+  "retried": [
+    { "delivery_id": "b81d...", "previous_status": "exhausted" },
+    { "delivery_id": "e20a...", "previous_status": "failed" }
+  ],
+  "skipped": [
+    { "delivery_id": "44c9...", "reason": "not_selected_by_filter" }
+  ]
+}</pre>
+  <h2 id="auditoria">Decisão: auditoria</h2>
+  <p>Definido em 11/12/2026: a auditoria cobre o fluxo inteiro.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Ponto</th><th>Escolha</th></tr></thead>
+      <tbody>
+        <tr><td>Histórico de tentativas de webhook</td><td>Tabela webhook_attempts</td></tr>
+        <tr><td>Histórico de eventos da mensagem</td><td>Tabela request_events, só de inclusão</td></tr>
+        <tr><td>Texto enviado ao modelo</td><td>Guardado em inferences.input_messages, mascarado</td></tr>
+        <tr><td>Logs de execução</td><td>JSON no CloudWatch, com ids de correlação e sem texto da mensagem</td></tr>
+        <tr><td>Sessões e agentes</td><td>Não se aplicam: sem login e com fluxo fixo</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="autenticacao">Decisão: acesso por chave no cabeçalho</h2>
+  <p>Definido em 11/12/2026: o fluxo só começa se a requisição trouxer, em um cabeçalho, o valor guardado em um secret gerado só para este projeto. A coluna de situação mostra o que já foi confirmado.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Ponto</th><th>Definição</th><th>Situação</th></tr></thead>
+      <tbody>
+        <tr><td>Regra</td><td>Sem a chave certa no cabeçalho, nada é gravado, enfileirado nem enviado ao modelo</td><td>Definido</td></tr>
+        <tr><td>Onde fica a chave</td><td>No Secrets Manager, uma por ambiente, gerada especificamente para o projeto. Nunca no código nem no Git; na sua máquina, no .env</td><td>Definido</td></tr>
+        <tr><td>Nome do cabeçalho</td><td>X-API-Key</td><td>Definido</td></tr>
+        <tr><td>Endpoints protegidos</td><td>Todos, menos GET /health, porque o balanceador de carga não envia chave</td><td>Definido</td></tr>
+        <tr><td>Chave ausente ou errada</td><td>401, com resposta genérica que não diz qual foi o erro</td><td>Definido</td></tr>
+        <tr><td>Comparação</td><td>Em tempo constante (hmac.compare_digest), para não vazar a chave pelo tempo de resposta</td><td>Definido</td></tr>
+        <tr><td>Rotação em produção</td><td>Troca manual, por comando. O app aceita a chave atual e a anterior até a anterior ser removida, para trocar sem derrubar o cliente. O app precisa ser reiniciado para ler o valor novo</td><td>Definido</td></tr>
+        <tr><td>Logs</td><td>Nunca registrar a chave. Registrar cada recusa (evento auth_rejected, ambiente, endpoint, request_id) e ter um alarme no CloudWatch com 10 recusas em 5 minutos, sem SNS nem e-mail por enquanto, mas pronto para receber um SNS (variável alarm_actions, vazia)</td><td>Definido</td></tr>
+        <tr><td>Chave do webhook</td><td>É outro segredo, usado para assinar o que enviamos ao cliente, e fica separado desta chave</td><td>Sugestão</td></tr>
+        <tr><td>Como gerar</td><td>O Terraform gera o valor (random_password, longo e aleatório) e o grava no Secrets Manager. O valor também fica no estado do Terraform, que por isso fica em um bucket S3 criptografado, privado e só seu</td><td>Definido</td></tr>
+        <tr><td>Onde se implementa</td><td>Uma dependência do FastAPI em interfaces/api. O domain não sabe disso</td><td>Definido</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Contrato dos três primeiros endpoints</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Ponto</th><th>Definição</th></tr></thead>
+      <tbody>
+        <tr><td>POST /requests</td><td>Recebe sender_type e message. Devolve 202 com id e status received</td></tr>
+        <tr><td>GET /requests/{id}</td><td>Devolve id, status, request_type, extracted (order_id, city, date, urgency), answer, error e created_at. Enquanto o status for received ou processing, os campos de resultado vêm null; em error, o campo error traz um código curto, como model_timeout</td></tr>
+        <tr><td>GET /health</td><td>Devolve 200 com status ok. Não pede a chave</td></tr>
+        <tr><td>Tamanho da mensagem</td><td>No máximo 2.000 caracteres</td></tr>
+        <tr><td>Identificador</td><td>UUID, para não ser fácil de adivinhar</td></tr>
+        <tr><td>Listagem</td><td>Não há endpoint para listar mensagens</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Erros comuns a todos os endpoints</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Código</th><th>Quando</th></tr></thead>
+      <tbody>
+        <tr><td>401</td><td>Chave ausente ou errada (menos em /health)</td></tr>
+        <tr><td>404</td><td>O id não existe</td></tr>
+        <tr><td>422</td><td>Campo faltando, valor inválido, mensagem vazia ou grande demais</td></tr>
+        <tr><td>429</td><td>Muitas requisições em pouco tempo</td></tr>
+        <tr><td>503</td><td>Fila ou banco fora do ar</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <pre>POST /requests
+X-API-Key: <chave>
+{ "sender_type": "customer",
+  "message": "Meu pedido 1234 não foi coletado em Campinas" }
+
+202 Accepted
+{ "id": "7f3c9a2e-5b1d-4c8e-9a6f-2d4e8b1c0a35", "status": "received" }
+
+GET /requests/7f3c9a2e-5b1d-4c8e-9a6f-2d4e8b1c0a35
+
+200 OK
+{
+  "id": "7f3c9a2e-5b1d-4c8e-9a6f-2d4e8b1c0a35",
+  "status": "done",
+  "request_type": "pickup",
+  "extracted": { "order_id": "1234", "city": "Campinas", "date": null, "urgency": "medium" },
+  "answer": "Coleta não realizada. Verificar a rota e reagendar.",
+  "error": null,
+  "created_at": "2026-12-09T18:30:00Z"
+}
+
+GET /health
+200 OK
+{ "status": "ok" }</pre>
+  <h2 id="ciclo-mensagem">Decisão: ciclo de vida da mensagem</h2>
+  <p>Definido em 11/12/2026. O valor de 10 minutos para uma mensagem parada foi confirmado em 15/12/2026.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Status</th><th>Significa</th><th>Quem muda</th><th>Avisa o cliente?</th></tr></thead>
+      <tbody>
+        <tr><td>received</td><td>A API validou, gravou e enfileirou</td><td>API</td><td>Não, o cliente já recebeu o 202</td></tr>
+        <tr><td>processing</td><td>O worker pegou a mensagem</td><td>Worker</td><td>Não</td></tr>
+        <tr><td>done</td><td>Resposta gerada e salva</td><td>Worker</td><td>Sim, por webhook</td></tr>
+        <tr><td>error</td><td>Falhou depois de todas as tentativas</td><td>Worker</td><td>Sim, por webhook</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Regras</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Regra</th><th>Definição</th><th>Situação</th></tr></thead>
+      <tbody>
+        <tr><td>Caminho normal</td><td>received → processing → done</td><td>Definido</td></tr>
+        <tr><td>Erro temporário</td><td>Timeout ou limite de taxa: o worker tenta de novo, até 3 tentativas, esperando um pouco mais a cada uma. O status continua processing. Cada tentativa é uma linha em inferences</td><td>Definido</td></tr>
+        <tr><td>Erro definitivo</td><td>Esgotadas as tentativas, ou resposta do modelo inválida depois das correções: status error, com um código curto, e a mensagem vai para a fila de falhas</td><td>Definido</td></tr>
+        <tr><td>Mensagem já concluída</td><td>Se o worker pegar uma mensagem em done, ignora, para não pagar tokens duas vezes</td><td>Definido</td></tr>
+        <tr><td>Webhook</td><td>Só no estado final (done ou error), na URL configurada</td><td>Definido</td></tr>
+        <tr><td>Progresso</td><td>Quem quiser acompanhar usa GET /requests/{id}; o histórico completo fica em request_events</td><td>Definido</td></tr>
+        <tr><td>Mensagem parada em processing</td><td>Depois de 10 minutos sem andar, uma rotina a devolve à fila se ainda houver tentativa; se não houver, marca error e o webhook avisa</td><td>Definido</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="contrato-modelo">Decisão: contrato com o modelo</h2>
+  <p>Definido em 11/12/2026: duas chamadas ao modelo de linguagem, na ordem do PDF (pág. 3).</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Etapa</th><th>Entra</th><th>Sai</th><th>Registro em inferences</th></tr></thead>
+      <tbody>
+        <tr><td>1. Classificar e extrair (prompt classify)</td><td>sender_type e message</td><td>Classification: request_type, order_id, city, date, urgency. O que não aparece na mensagem vem null</td><td>step classify</td></tr>
+        <tr><td>2. Buscar contexto (sem modelo de linguagem)</td><td>A mensagem</td><td>Os trechos mais parecidos do pgvector, filtrando pelo tipo de documento quando o request_type ajuda</td><td>step embed_query</td></tr>
+        <tr><td>3. Gerar a resposta (prompt answer)</td><td>A mensagem, a classificação e os trechos</td><td>OperatorAnswer: summary, suggested_action, needs_human</td><td>step answer</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Regras</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Regra</th><th>Definição</th></tr></thead>
+      <tbody>
+        <tr><td>Chamadas independentes</td><td>Sem conversa contínua: o contexto de uma chamada vai dentro do prompt da seguinte</td></tr>
+        <tr><td>Sem regra encontrada</td><td>O modelo diz que não achou e marca needs_human como true, sem improvisar</td></tr>
+        <tr><td>Prompts</td><td>Arquivos versionados, prompts/classify_v1.md e prompts/answer_v1.md; cada chamada registra a versão usada</td></tr>
+        <tr><td>Saída fora do formato</td><td>O LangChain pede de novo; se continuar errada, a mensagem vira error</td></tr>
+        <tr><td>Idioma</td><td>Resposta ao operador em português</td></tr>
+        <tr><td>Custo por mensagem</td><td>3 chamadas (2 ao modelo de linguagem e 1 de embedding) e 3 linhas em inferences</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <pre>class Classification(BaseModel):
+    request_type: Literal["pickup", "delivery", "incident", "other"]
+    order_id: str | None
+    city: str | None
+    date: date | None
+    urgency: Literal["low", "medium", "high"] | None
+
+class OperatorAnswer(BaseModel):
+    summary: str            # o que o cliente quer, em uma frase
+    suggested_action: str   # o que o operador deve fazer
+    needs_human: bool       # true se faltar informação ou nenhuma regra servir</pre>
+  <h2 id="abertos">Em aberto</h2>
+  <p>O PDF não define estes pontos. A última coluna é o passo em que cada um precisa estar decidido.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Decisão</th><th>Observação</th><th>Até o passo</th></tr></thead>
+      <tbody>
+        <tr><td>Limiares de alerta</td><td>Definidos só para o webhook esgotado e as chaves recusadas; faltam os demais</td><td>18</td></tr>
+      </tbody>
+    </table>
+  </div>
+  </section>
+  <section id="ambientes" role="tabpanel" aria-labelledby="tab-ambientes" hidden>
+  <h2>Os três ambientes</h2>
+  <p>Tamanho e ciclo de vida definidos em 11/12/2026; rede, chaves, autoscaling, rate limit e região revisados em 15/12/2026. O PDF pede três ambientes segregados, com variáveis, secrets e quotas próprios (pág. 5 e 8). O que o PDF define está marcado na coluna “Pág.”; o restante é sugestão minha.</p>
+  <div class="erd">
+    <svg viewBox="0 0 1020 498" role="img" aria-label="Os três ambientes na AWS dentro da mesma VPC, com sub-redes e firewall separados" font-size="13">
+    <rect x="10" y="10" width="1000" height="40" rx="8" fill="#ffedd5" stroke="#9a3412"/>
+    <text x="510" y="36" text-anchor="middle" fill="#9a3412" font-weight="700">Os mesmos módulos do Terraform (infra/modules) criam os três ambientes</text>
+    <rect x="4" y="54" width="1012" height="382" rx="10" fill="none" stroke="#9a3412" stroke-width="2"/>
+    <text x="510" y="66" text-anchor="middle" font-size="11" font-weight="700" fill="#9a3412">VPC ÚNICA: cloud-triage-network-vpc</text>
+    <rect x="10" y="70" width="320" height="358" rx="8" fill="#fff" stroke="#a8a29e"/>
+    <text x="26" y="96" font-weight="700" font-size="15" fill="#9a3412">Desenvolvimento</text><text x="26" y="116" fill="#57534e">custo mínimo, tudo pequeno</text>
+    <rect x="20" y="128" width="300" height="290" rx="6" fill="none" stroke="#57534e" stroke-dasharray="5 4"/>
+    <text x="30" y="142" font-size="11" font-weight="700" fill="#57534e">SUB-REDES E FIREWALL DE DEV</text>
+    <rect x="32" y="150" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="44" y="169" fill="#1c1917">ALB: cloud-triage-dev-alb</text>
+    <rect x="32" y="184" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="44" y="203" fill="#1c1917">ECS: cloud-triage-dev-api / -worker</text>
+    <rect x="32" y="218" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="44" y="237" fill="#1c1917">SQS: cloud-triage-dev-queue / -dlq</text>
+    <rect x="32" y="252" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="44" y="271" fill="#1c1917">RDS: cloud-triage-dev-db</text>
+    <rect x="32" y="286" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="44" y="305" fill="#1c1917">Cache: cloud-triage-dev-cache</text>
+    <rect x="32" y="320" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="44" y="339" fill="#1c1917">Secrets: cloud-triage-dev-*</text>
+    <rect x="32" y="388" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="44" y="407" fill="#1c1917">Logs/alarmes: cloud-triage-dev-*</text>
+    <rect x="350" y="70" width="320" height="358" rx="8" fill="#fff" stroke="#a8a29e"/>
+    <text x="366" y="96" font-weight="700" font-size="15" fill="#9a3412">Homologação</text><text x="366" y="116" fill="#57534e">espelho da produção, para validar</text>
+    <rect x="360" y="128" width="300" height="290" rx="6" fill="none" stroke="#57534e" stroke-dasharray="5 4"/>
+    <text x="370" y="142" font-size="11" font-weight="700" fill="#57534e">SUB-REDES E FIREWALL DE HLG</text>
+    <rect x="372" y="150" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="384" y="169" fill="#1c1917">ALB: cloud-triage-staging-alb</text>
+    <rect x="372" y="184" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="384" y="203" fill="#1c1917">ECS: cloud-triage-staging-api / -worker</text>
+    <rect x="372" y="218" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="384" y="237" fill="#1c1917">SQS: cloud-triage-staging-queue / -dlq</text>
+    <rect x="372" y="252" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="384" y="271" fill="#1c1917">RDS: cloud-triage-staging-db</text>
+    <rect x="372" y="286" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="384" y="305" fill="#1c1917">Cache: cloud-triage-staging-cache</text>
+    <rect x="372" y="320" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="384" y="339" fill="#1c1917">Secrets: cloud-triage-staging-*</text>
+    <rect x="372" y="388" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="384" y="407" fill="#1c1917">Logs/alarmes: cloud-triage-staging-*</text>
+    <rect x="690" y="70" width="320" height="358" rx="8" fill="#fff" stroke="#a8a29e"/>
+    <text x="706" y="96" font-weight="700" font-size="15" fill="#9a3412">Produção</text><text x="706" y="116" fill="#57534e">controles mais restritivos</text>
+    <rect x="700" y="128" width="300" height="290" rx="6" fill="none" stroke="#57534e" stroke-dasharray="5 4"/>
+    <text x="710" y="142" font-size="11" font-weight="700" fill="#57534e">SUB-REDES E FIREWALL DE PROD</text>
+    <rect x="712" y="150" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="724" y="169" fill="#1c1917">ALB: cloud-triage-prod-alb</text>
+    <rect x="712" y="184" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="724" y="203" fill="#1c1917">ECS: cloud-triage-prod-api / -worker</text>
+    <rect x="712" y="218" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="724" y="237" fill="#1c1917">SQS: cloud-triage-prod-queue / -dlq</text>
+    <rect x="712" y="252" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="724" y="271" fill="#1c1917">RDS: cloud-triage-prod-db</text>
+    <rect x="712" y="286" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="724" y="305" fill="#1c1917">Cache: cloud-triage-prod-cache</text>
+    <rect x="712" y="320" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="724" y="339" fill="#1c1917">Secrets: cloud-triage-prod-*</text>
+    <rect x="712" y="388" width="276" height="28" rx="5" fill="#fafaf9" stroke="#d6d3d1"/><text x="724" y="407" fill="#1c1917">Logs/alarmes: cloud-triage-prod-*</text>
+    <rect x="32" y="354" width="956" height="28" rx="5" fill="#ffedd5" stroke="#9a3412"/><text x="510" y="373" text-anchor="middle" fill="#9a3412" font-weight="700">NAT: cloud-triage-network-nat (um só, compartilhado pelos três ambientes)</text>
+    <text x="10" y="456" fill="#57534e" font-weight="700">FORA DO PDF: LOCAL</text><text x="10" y="478" fill="#57534e">Docker Compose na sua máquina, com Postgres, Redis e ElasticMQ. Não conta como um dos três ambientes.</text>
+    </svg>
+  </div>
+  <h2>Comparação</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Aspecto</th><th>Desenvolvimento</th><th>Homologação</th><th>Produção</th><th>Pág.</th></tr></thead>
+      <tbody>
+        <tr><td>Objetivo</td><td>Experimentar, com custo mínimo</td><td>Validar como se fosse a produção</td><td>Operar com controles restritivos</td><td>5</td></tr>
+        <tr><td>Tamanho dos recursos</td><td>O menor possível</td><td>O menor possível</td><td>O menor possível</td><td>—</td></tr>
+        <tr><td>Rede</td><td>VPC do projeto, sub-redes e firewall próprios</td><td>VPC do projeto, sub-redes e firewall próprios</td><td>VPC do projeto, sub-redes e firewall próprios</td><td>—</td></tr>
+        <tr><td>Secrets</td><td>Próprios, no Secrets Manager</td><td>Segregados dos de desenvolvimento</td><td>Gerenciados, com rotação</td><td>5</td></tr>
+        <tr><td>Chave de acesso à API do projeto</td><td>Própria, no Secrets Manager<br><code>cloud-triage-dev-api-key</code></td><td>Própria, no Secrets Manager<br><code>cloud-triage-staging-api-key</code></td><td>Própria, com rotação<br><code>cloud-triage-prod-api-key</code></td><td>5</td></tr>
+        <tr><td>URL de destino do webhook</td><td>Parâmetro próprio (SSM)<br><code>cloud-triage-dev-webhook-url</code></td><td>Parâmetro próprio (SSM)<br><code>cloud-triage-staging-webhook-url</code></td><td>Parâmetro próprio (SSM)<br><code>cloud-triage-prod-webhook-url</code></td><td>—</td></tr>
+        <tr><td>Chaves de API (DeepSeek e OpenAI)</td><td>Chaves próprias, com limite de gasto baixo<br><code>cloud-triage-dev-deepseek-key</code>, <code>cloud-triage-dev-openai-key</code></td><td>Chaves próprias<br><code>cloud-triage-staging-deepseek-key</code>, <code>cloud-triage-staging-openai-key</code></td><td>Chaves próprias, com rotação<br><code>cloud-triage-prod-deepseek-key</code>, <code>cloud-triage-prod-openai-key</code></td><td>5</td></tr>
+        <tr><td>Permissões (IAM)</td><td>Mínimas por serviço, perfil de desenvolvimento</td><td>Mínimas por serviço</td><td>Mínimas por serviço, as mais restritas</td><td>4, 5</td></tr>
+        <tr><td>Rate limit na API de modelo</td><td>15% do limite do fornecedor: DeepSeek 375 ao mesmo tempo; OpenAI 450 chamadas e 150.000 tokens por minuto</td><td>10% do limite do fornecedor: DeepSeek 250 ao mesmo tempo; OpenAI 300 chamadas e 100.000 tokens por minuto</td><td>5% do limite do fornecedor: DeepSeek 125 ao mesmo tempo; OpenAI 150 chamadas e 50.000 tokens por minuto</td><td>5, 9</td></tr>
+        <tr><td>Quotas</td><td>Sem quotas (decisão adiada)</td><td>Sem quotas (decisão adiada)</td><td>Sem quotas (decisão adiada)</td><td>5</td></tr>
+        <tr><td>Banco (RDS)</td><td>Menor instância disponível, uma zona, sem proteção contra exclusão<br><code>cloud-triage-dev-db</code></td><td>Menor instância disponível, uma zona, sem proteção contra exclusão<br><code>cloud-triage-staging-db</code></td><td>Menor instância disponível, uma zona, sem proteção contra exclusão<br><code>cloud-triage-prod-db</code></td><td>5</td></tr>
+        <tr><td>Fila (SQS)</td><td>Fila e fila de falhas próprias<br><code>cloud-triage-dev-queue</code>, <code>cloud-triage-dev-dlq</code></td><td>Fila e fila de falhas próprias<br><code>cloud-triage-staging-queue</code>, <code>cloud-triage-staging-dlq</code></td><td>Fila e fila de falhas próprias<br><code>cloud-triage-prod-queue</code>, <code>cloud-triage-prod-dlq</code></td><td>4</td></tr>
+        <tr><td>Autoscaling da aplicação</td><td>API (por CPU) e worker (pela fila) separados, cada um de 1 a 2 tarefas (confirmado)<br><code>cloud-triage-dev-api</code>, <code>cloud-triage-dev-worker</code></td><td>API (por CPU) e worker (pela fila) separados, cada um de 1 a 2 tarefas (confirmado)<br><code>cloud-triage-staging-api</code>, <code>cloud-triage-staging-worker</code></td><td>API (por CPU) e worker (pela fila) separados, cada um de 1 a 2 tarefas (confirmado)<br><code>cloud-triage-prod-api</code>, <code>cloud-triage-prod-worker</code></td><td>8</td></tr>
+        <tr><td>Custo e alertas</td><td>Orçamento baixo, com alerta</td><td>Orçamento baixo, com alerta</td><td>Orçamento baixo, com alerta</td><td>9</td></tr>
+        <tr><td>Tags em todos os recursos</td><td>project, environment=dev, owner</td><td>project, environment=staging, owner</td><td>project, environment=prod, owner</td><td>9</td></tr>
+        <tr><td>Como apagar</td><td>terraform destroy no ambiente</td><td>terraform destroy no ambiente</td><td>terraform destroy no ambiente</td><td>—</td></tr>
+        <tr><td>Rede compartilhada</td><td colspan="3">Criada antes dos ambientes e apagada por último</td><td>—</td></tr>
+        <tr><td>Código no Terraform</td><td>infra/envs/dev, estado próprio</td><td>infra/envs/staging, estado próprio</td><td>infra/envs/prod, estado próprio</td><td>8, 10</td></tr>
+        <tr><td>Quando existe</td><td>Subida única: criado, testado e destruído</td><td>Subida única: criado, testado e destruído</td><td>Subida única: criado, testado e destruído. É o que sempre se testa</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Nomes dos recursos</h2>
+  <p>Regra confirmada: todo recurso começa com <code>cloud-triage-</code>. &lt;ambiente&gt; é dev, staging ou prod. Os finais dos nomes são sugestão minha. Na sua máquina, a fila segue o mesmo padrão: <code>cloud-triage-local-queue</code>.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Grupo</th><th>Nomes</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>Rede compartilhada</td><td><code>cloud-triage-network-vpc</code>, <code>cloud-triage-network-igw</code>, <code>cloud-triage-network-nat</code></td><td>sem ambiente</td></tr>
+        <tr><td>Rede do ambiente</td><td><code>cloud-triage-&lt;ambiente&gt;-public-subnet</code>, <code>cloud-triage-&lt;ambiente&gt;-private-subnet</code>, <code>cloud-triage-&lt;ambiente&gt;-alb-sg</code>, <code>cloud-triage-&lt;ambiente&gt;-app-sg</code>, <code>cloud-triage-&lt;ambiente&gt;-db-sg</code>, <code>cloud-triage-&lt;ambiente&gt;-cache-sg</code></td><td>—</td></tr>
+        <tr><td>Entrada</td><td><code>cloud-triage-&lt;ambiente&gt;-alb</code>, <code>cloud-triage-&lt;ambiente&gt;-tg</code></td><td>nomes de ALB e target group aceitam até 32 caracteres</td></tr>
+        <tr><td>Aplicação</td><td><code>cloud-triage-&lt;ambiente&gt;-cluster</code>, <code>cloud-triage-&lt;ambiente&gt;-api</code>, <code>cloud-triage-&lt;ambiente&gt;-worker</code>, <code>cloud-triage-&lt;ambiente&gt;-app</code></td><td>app é o repositório de imagens (ECR)</td></tr>
+        <tr><td>Filas</td><td><code>cloud-triage-&lt;ambiente&gt;-queue</code>, <code>cloud-triage-&lt;ambiente&gt;-dlq</code></td><td>—</td></tr>
+        <tr><td>Banco e cache</td><td><code>cloud-triage-&lt;ambiente&gt;-db</code>, <code>cloud-triage-&lt;ambiente&gt;-cache</code></td><td>—</td></tr>
+        <tr><td>Secrets Manager</td><td><code>cloud-triage-&lt;ambiente&gt;-api-key</code>, <code>cloud-triage-&lt;ambiente&gt;-deepseek-key</code>, <code>cloud-triage-&lt;ambiente&gt;-openai-key</code>, <code>cloud-triage-&lt;ambiente&gt;-webhook-hmac</code>, <code>cloud-triage-&lt;ambiente&gt;-db-password</code></td><td>—</td></tr>
+        <tr><td>Parameter Store</td><td><code>cloud-triage-&lt;ambiente&gt;-webhook-url</code></td><td>—</td></tr>
+        <tr><td>Buckets</td><td><code>cloud-triage-&lt;ambiente&gt;-datasets-raw</code>, <code>cloud-triage-&lt;ambiente&gt;-datasets-processed</code></td><td>nome de bucket é único no mundo, então leva o id da conta no fim</td></tr>
+        <tr><td>Estado do Terraform</td><td><code>cloud-triage-tfstate</code></td><td>com o id da conta no fim</td></tr>
+        <tr><td>Permissões (IAM)</td><td><code>cloud-triage-&lt;ambiente&gt;-api-role</code>, <code>cloud-triage-&lt;ambiente&gt;-worker-role</code></td><td>—</td></tr>
+        <tr><td>Logs e alarmes</td><td><code>cloud-triage-&lt;ambiente&gt;-api-logs</code>, <code>cloud-triage-&lt;ambiente&gt;-worker-logs</code>, <code>cloud-triage-&lt;ambiente&gt;-webhook-exhausted</code>, <code>cloud-triage-&lt;ambiente&gt;-auth-rejected</code></td><td>—</td></tr>
+        <tr><td>Custo</td><td><code>cloud-triage-&lt;ambiente&gt;-budget</code></td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Pontos de atenção</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Ponto</th><th>Observação</th></tr></thead>
+      <tbody>
+        <tr><td>Custo enquanto estiver no ar</td><td>Mesmo com recursos mínimos, o NAT Gateway, o balanceador, o banco e o cache são cobrados por hora. O NAT Gateway é um só, da VPC compartilhada. Apague logo depois de testar</td></tr>
+        <tr><td>Para o destroy funcionar</td><td>Desligar a proteção contra exclusão do banco, dispensar o snapshot final, permitir apagar buckets e repositórios com conteúdo (force_destroy) e deixar os segredos sem período de recuperação. Senão o destroy falha ou deixa restos cobrando</td></tr>
+        <tr><td>Estado do Terraform</td><td>O bucket que guarda o estado precisa viver fora do destroy, criado à parte, senão o Terraform apagaria o próprio estado. Ele deve ser criptografado e privado, porque o estado contém a chave de acesso à API gerada pelo Terraform</td></tr>
+        <tr><td>Rede neste projeto</td><td>Uma conta e uma VPC só, com sub-redes, security groups, secrets e permissões separados por ambiente. Escolhido para este projeto de estudo (confirmado)</td></tr>
+        <tr><td>Indicado para um projeto real</td><td>Uma conta AWS por ambiente, cada uma com a sua VPC. No mínimo, uma VPC por ambiente. Assim o isolamento não depende de as regras de firewall estarem certas, e um erro no dev não alcança o prod</td></tr>
+        <tr><td>Estado por ambiente</td><td>Cada ambiente tem o seu, guardado no S3, para um não afetar o outro</td></tr>
+        <tr><td>Rate limit e quotas</td><td>Rate limit: dev mais folgado, hlg intermediário, prod mais apertado (confirmado); o projeto usa 30% do limite do fornecedor, dividido em dev 15%, staging 10% e prod 5%; tempo limite de 60 segundos por chamada (confirmado). Quotas estão adiadas, como decidido</td></tr>
+      </tbody>
+    </table>
+  </div>
+  </section>
+  <section id="banco" role="tabpanel" aria-labelledby="tab-banco" hidden>
+  <h2>Diagrama das tabelas</h2>
+  <p>Banco definido: Postgres com pgvector. O desenho das nove tabelas foi aprovado em 15/12/2026; colunas ainda podem ser ajustadas na criação do banco. “1” e “N” indicam um para muitos. PK é a chave primária e FK aponta para outra tabela.</p>
+  <div class="erd">
+    <svg viewBox="0 0 1020 1180" role="img" aria-label="Diagrama das nove tabelas e seus relacionamentos" font-size="13">
+    <rect x="10" y="10" width="270" height="140" rx="6" fill="#fff" stroke="#a8a29e"/>
+    <path d="M10 40h270" stroke="#a8a29e"/><text x="22" y="30" font-weight="700" fill="#9a3412" font-size="14">prompts</text>
+    <text x="22" y="60" fill="#1c1917" font-weight="700">PK id</text>
+    <text x="22" y="80" fill="#1c1917">name</text>
+    <text x="22" y="100" fill="#1c1917">version</text>
+    <text x="22" y="120" fill="#1c1917">content</text>
+    <text x="22" y="140" fill="#1c1917">created_at</text>
+    <rect x="10" y="210" width="270" height="380" rx="6" fill="#fff" stroke="#a8a29e"/>
+    <path d="M10 240h270" stroke="#a8a29e"/><text x="22" y="230" font-weight="700" fill="#9a3412" font-size="14">inferences</text>
+    <text x="22" y="260" fill="#1c1917" font-weight="700">PK id</text>
+    <text x="22" y="280" fill="#1c1917" font-weight="700">FK request_id</text>
+    <text x="22" y="300" fill="#1c1917" font-weight="700">FK prompt_id (opcional)</text>
+    <text x="22" y="320" fill="#1c1917">step</text>
+    <text x="22" y="340" fill="#1c1917">attempt</text>
+    <text x="22" y="360" fill="#1c1917">model</text>
+    <text x="22" y="380" fill="#1c1917">input_messages (mascarado)</text>
+    <text x="22" y="400" fill="#1c1917">response</text>
+    <text x="22" y="420" fill="#1c1917">output_validation_retries</text>
+    <text x="22" y="440" fill="#1c1917">input_tokens</text>
+    <text x="22" y="460" fill="#1c1917">cached_input_tokens</text>
+    <text x="22" y="480" fill="#1c1917">output_tokens</text>
+    <text x="22" y="500" fill="#1c1917">latency_ms</text>
+    <text x="22" y="520" fill="#1c1917">estimated_cost</text>
+    <text x="22" y="540" fill="#1c1917">status</text>
+    <text x="22" y="560" fill="#1c1917">error</text>
+    <text x="22" y="580" fill="#1c1917">created_at</text>
+    <rect x="10" y="650" width="270" height="100" rx="6" fill="#fff" stroke="#a8a29e"/>
+    <path d="M10 680h270" stroke="#a8a29e"/><text x="22" y="670" font-weight="700" fill="#9a3412" font-size="14">inference_sources</text>
+    <text x="22" y="700" fill="#1c1917" font-weight="700">PK FK inference_id</text>
+    <text x="22" y="720" fill="#1c1917" font-weight="700">PK FK chunk_id</text>
+    <text x="22" y="740" fill="#1c1917">similarity</text>
+    <rect x="10" y="810" width="270" height="160" rx="6" fill="#fff" stroke="#a8a29e"/>
+    <path d="M10 840h270" stroke="#a8a29e"/><text x="22" y="830" font-weight="700" fill="#9a3412" font-size="14">document_chunks</text>
+    <text x="22" y="860" fill="#1c1917" font-weight="700">PK id</text>
+    <text x="22" y="880" fill="#1c1917" font-weight="700">FK document_id</text>
+    <text x="22" y="900" fill="#1c1917">position</text>
+    <text x="22" y="920" fill="#1c1917">content</text>
+    <text x="22" y="940" fill="#1c1917">embedding (1536)</text>
+    <text x="22" y="960" fill="#1c1917">embedding_model</text>
+    <rect x="10" y="1030" width="270" height="140" rx="6" fill="#fff" stroke="#a8a29e"/>
+    <path d="M10 1060h270" stroke="#a8a29e"/><text x="22" y="1050" font-weight="700" fill="#9a3412" font-size="14">documents</text>
+    <text x="22" y="1080" fill="#1c1917" font-weight="700">PK id</text>
+    <text x="22" y="1100" fill="#1c1917">doc_type</text>
+    <text x="22" y="1120" fill="#1c1917">title</text>
+    <text x="22" y="1140" fill="#1c1917">version</text>
+    <text x="22" y="1160" fill="#1c1917">content</text>
+    <rect x="375" y="210" width="270" height="260" rx="6" fill="#fff" stroke="#a8a29e"/>
+    <path d="M375 240h270" stroke="#a8a29e"/><text x="387" y="230" font-weight="700" fill="#9a3412" font-size="14">requests</text>
+    <text x="387" y="260" fill="#1c1917" font-weight="700">PK id</text>
+    <text x="387" y="280" fill="#1c1917">sender_type</text>
+    <text x="387" y="300" fill="#1c1917">message (mascarada)</text>
+    <text x="387" y="320" fill="#1c1917">request_type</text>
+    <text x="387" y="340" fill="#1c1917">order_id</text>
+    <text x="387" y="360" fill="#1c1917">city</text>
+    <text x="387" y="380" fill="#1c1917">date</text>
+    <text x="387" y="400" fill="#1c1917">urgency</text>
+    <text x="387" y="420" fill="#1c1917">status</text>
+    <text x="387" y="440" fill="#1c1917">answered_from_cache</text>
+    <text x="387" y="460" fill="#1c1917">created_at</text>
+    <rect x="375" y="530" width="270" height="300" rx="6" fill="#fff" stroke="#a8a29e"/>
+    <path d="M375 560h270" stroke="#a8a29e"/><text x="387" y="550" font-weight="700" fill="#9a3412" font-size="14">webhook_deliveries</text>
+    <text x="387" y="580" fill="#1c1917" font-weight="700">PK id</text>
+    <text x="387" y="600" fill="#1c1917" font-weight="700">FK request_id</text>
+    <text x="387" y="620" fill="#1c1917">status</text>
+    <text x="387" y="640" fill="#1c1917">attempt_count</text>
+    <text x="387" y="660" fill="#1c1917">manual_retry_count</text>
+    <text x="387" y="680" fill="#1c1917">max_attempts</text>
+    <text x="387" y="700" fill="#1c1917">next_attempt_at</text>
+    <text x="387" y="720" fill="#1c1917">last_attempt_at</text>
+    <text x="387" y="740" fill="#1c1917">last_http_status</text>
+    <text x="387" y="760" fill="#1c1917">last_error</text>
+    <text x="387" y="780" fill="#1c1917">delivered_at</text>
+    <text x="387" y="800" fill="#1c1917">created_at</text>
+    <rect x="375" y="890" width="270" height="200" rx="6" fill="#fff" stroke="#a8a29e"/>
+    <path d="M375 920h270" stroke="#a8a29e"/><text x="387" y="910" font-weight="700" fill="#9a3412" font-size="14">webhook_attempts</text>
+    <text x="387" y="940" fill="#1c1917" font-weight="700">PK id</text>
+    <text x="387" y="960" fill="#1c1917" font-weight="700">FK delivery_id</text>
+    <text x="387" y="980" fill="#1c1917">attempt_number</text>
+    <text x="387" y="1000" fill="#1c1917">triggered_by</text>
+    <text x="387" y="1020" fill="#1c1917">http_status</text>
+    <text x="387" y="1040" fill="#1c1917">error</text>
+    <text x="387" y="1060" fill="#1c1917">duration_ms</text>
+    <text x="387" y="1080" fill="#1c1917">attempted_at</text>
+    <rect x="740" y="210" width="270" height="160" rx="6" fill="#fff" stroke="#a8a29e"/>
+    <path d="M740 240h270" stroke="#a8a29e"/><text x="752" y="230" font-weight="700" fill="#9a3412" font-size="14">request_events</text>
+    <text x="752" y="260" fill="#1c1917" font-weight="700">PK id</text>
+    <text x="752" y="280" fill="#1c1917" font-weight="700">FK request_id</text>
+    <text x="752" y="300" fill="#1c1917">event_type</text>
+    <text x="752" y="320" fill="#1c1917">actor</text>
+    <text x="752" y="340" fill="#1c1917">details (jsonb, mascarado)</text>
+    <text x="752" y="360" fill="#1c1917">created_at</text>
+    <path d="M145 150L145 210" stroke="#57534e" stroke-width="1.5"/>
+    <text x="159" y="168" text-anchor="middle" font-weight="700" fill="#57534e">1</text>
+    <text x="159" y="202" text-anchor="middle" font-weight="700" fill="#57534e">N</text>
+    <path d="M375 270L280 270" stroke="#57534e" stroke-width="1.5"/>
+    <text x="363" y="263" text-anchor="middle" font-weight="700" fill="#57534e">1</text>
+    <text x="292" y="263" text-anchor="middle" font-weight="700" fill="#57534e">N</text>
+    <path d="M645 270L740 270" stroke="#57534e" stroke-width="1.5"/>
+    <text x="657" y="263" text-anchor="middle" font-weight="700" fill="#57534e">1</text>
+    <text x="728" y="263" text-anchor="middle" font-weight="700" fill="#57534e">N</text>
+    <path d="M510 470L510 530" stroke="#57534e" stroke-width="1.5"/>
+    <text x="524" y="488" text-anchor="middle" font-weight="700" fill="#57534e">1</text>
+    <text x="524" y="522" text-anchor="middle" font-weight="700" fill="#57534e">N</text>
+    <path d="M510 830L510 890" stroke="#57534e" stroke-width="1.5"/>
+    <text x="524" y="848" text-anchor="middle" font-weight="700" fill="#57534e">1</text>
+    <text x="524" y="882" text-anchor="middle" font-weight="700" fill="#57534e">N</text>
+    <path d="M145 590L145 650" stroke="#57534e" stroke-width="1.5"/>
+    <text x="159" y="608" text-anchor="middle" font-weight="700" fill="#57534e">1</text>
+    <text x="159" y="642" text-anchor="middle" font-weight="700" fill="#57534e">N</text>
+    <path d="M145 810L145 750" stroke="#57534e" stroke-width="1.5"/>
+    <text x="159" y="802" text-anchor="middle" font-weight="700" fill="#57534e">1</text>
+    <text x="159" y="768" text-anchor="middle" font-weight="700" fill="#57534e">N</text>
+    <path d="M145 1030L145 970" stroke="#57534e" stroke-width="1.5"/>
+    <text x="159" y="1022" text-anchor="middle" font-weight="700" fill="#57534e">1</text>
+    <text x="159" y="988" text-anchor="middle" font-weight="700" fill="#57534e">N</text>
+        <text x="387" y="820" fill="#1c1917">target_url</text>
+  </svg>
+  </div>
+  <h2>O que cada tabela guarda</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tabela</th><th>Guarda</th><th>Exemplo</th></tr></thead>
+      <tbody>
+        <tr><td>requests</td><td>Cada mensagem recebida, o que foi extraído dela e o status</td><td>“Meu pacote não foi coletado”, tipo pickup, status concluída</td></tr>
+        <tr><td>inferences</td><td>Cada chamada a um modelo, com tokens, latência, custo e erro</td><td>A classificação dessa mensagem feita pelo deepseek-flash</td></tr>
+        <tr><td>prompts</td><td>Cada versão de prompt</td><td>classify, versão 2</td></tr>
+        <tr><td>documents</td><td>Os documentos internos</td><td>Regras de coleta, versão 1</td></tr>
+        <tr><td>document_chunks</td><td>Os trechos de cada documento e o embedding de cada um</td><td>O parágrafo sobre coleta não realizada</td></tr>
+        <tr><td>inference_sources</td><td>Quais trechos foram usados em cada resposta</td><td>A resposta usou o trecho 3, com similaridade 0,82</td></tr>
+        <tr><td>webhook_deliveries</td><td>A entrega do resultado ao endereço do cliente: tentativas, status e último erro</td><td>3 tentativas feitas, a última com erro 503, próxima em 5 minutos</td></tr>
+        <tr><td>webhook_attempts</td><td>Cada tentativa de envio do webhook, com status HTTP, erro e duração</td><td>Tentativa 2, manual, resposta 503 em 1,8 s</td></tr>
+        <tr><td>request_events</td><td>Cada acontecimento na vida da mensagem, só de inclusão</td><td>webhook_retry_requested, ator api, às 14:02</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Como se relacionam</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Relação</th><th>Leitura</th></tr></thead>
+      <tbody>
+        <tr><td>requests → inferences</td><td>Uma mensagem gera várias chamadas: embedding, classificação, resposta e novas tentativas</td></tr>
+        <tr><td>prompts → inferences</td><td>Uma versão de prompt é usada em muitas chamadas; a de embedding não usa prompt</td></tr>
+        <tr><td>inferences ↔ document_chunks</td><td>Muitos para muitos, ligados por inference_sources</td></tr>
+        <tr><td>documents → document_chunks</td><td>Um documento é dividido em vários trechos</td></tr>
+        <tr><td>requests → request_events</td><td>Uma mensagem tem vários eventos, do recebimento até a entrega</td></tr>
+        <tr><td>webhook_deliveries → webhook_attempts</td><td>Uma entrega tem uma linha para cada tentativa, automática ou manual</td></tr>
+        <tr><td>requests → webhook_deliveries</td><td>Cada mensagem concluída gera uma entrega; pode haver mais de uma se for reenviada à mão</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Auditoria: o que é registrado e onde</h2>
+  <p>Todo registro de auditoria é só de inclusão (nunca editado nem apagado) e passa por mascaramento antes de gravar, porque o PDF proíbe dado sensível em logs, prompts e resultados. A mensagem é mascarada na chegada, e o original não é guardado: telefone, e-mail, CPF e número de cartão são mascarados; número do pedido, cidade e data são mantidos. Nomes e endereços escritos livremente não são detectados (limitação aceita) (confirmado).</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Pergunta de auditoria</th><th>Onde está</th></tr></thead>
+      <tbody>
+        <tr><td>Que mensagem chegou e quando</td><td>requests e o evento received em request_events</td></tr>
+        <tr><td>Por onde a mensagem passou</td><td>request_events, na ordem</td></tr>
+        <tr><td>Que chamadas ao modelo foram feitas, com qual prompt e a que custo</td><td>inferences: prompt e versão, texto enviado (mascarado), tokens, tokens em cache, custo, latência, status e erro</td></tr>
+        <tr><td>O modelo precisou corrigir a saída</td><td>inferences.output_validation_retries</td></tr>
+        <tr><td>Que trechos de documento embasaram a resposta</td><td>inference_sources</td></tr>
+        <tr><td>Cada tentativa de webhook</td><td>webhook_attempts</td></tr>
+        <tr><td>Quem pediu um retry manual e quando</td><td>request_events (webhook_retry_requested) e webhook_attempts com triggered_by manual. Todos usam a mesma chave, então o ator é só “api”; identificar quem chamou exigiria uma chave por cliente</td></tr>
+        <tr><td>Erros da aplicação e logs de execução</td><td>Logs em JSON no CloudWatch, com request_id, delivery_id e inference_id em cada linha, sem o texto da mensagem</td></tr>
+        <tr><td>Sessões</td><td>Não existem: o sistema não tem login nem usuário, e cada mensagem é independente</td></tr>
+        <tr><td>Agentes</td><td>O fluxo é fixo, com duas chamadas. Cada execução do LangChain vira uma linha em inferences</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Tipos de evento em request_events (os 12 aprovados)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>event_type</th><th>Quando</th></tr></thead>
+      <tbody>
+        <tr><td>received</td><td>A API aceitou a mensagem</td></tr>
+        <tr><td>queued</td><td>O id foi colocado na fila</td></tr>
+        <tr><td>processing_started</td><td>O worker pegou a mensagem</td></tr>
+        <tr><td>inference_completed</td><td>Uma chamada ao modelo terminou (detalhes: step e inference_id)</td></tr>
+        <tr><td>answer_served_from_cache</td><td>A resposta veio do cache, sem chamar o modelo</td></tr>
+        <tr><td>done / error</td><td>O processamento terminou com sucesso ou falhou</td></tr>
+        <tr><td>webhook_queued</td><td>A entrega ao cliente foi agendada</td></tr>
+        <tr><td>webhook_delivered</td><td>O cliente respondeu 2xx</td></tr>
+        <tr><td>webhook_failed / webhook_exhausted</td><td>Erro definitivo ou tentativas esgotadas</td></tr>
+        <tr><td>webhook_retry_requested</td><td>Alguém chamou o retry manual</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>Política de retry do webhook</h2>
+  <p>Valores confirmados em 15/12/2026. A entrega é “pelo menos uma vez”: o cliente pode receber o mesmo resultado mais de uma vez e deve ignorar repetições pelo id.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Regra</th><th>Valor</th></tr></thead>
+      <tbody>
+        <tr><td>Tempo limite de cada chamada</td><td>10 segundos (confirmado)</td></tr>
+        <tr><td>Sucesso</td><td>Qualquer resposta 2xx: status succeeded</td></tr>
+        <tr><td>Tenta de novo quando</td><td>Tempo esgotado, falha de conexão, erro 5xx, 408 ou 429 (confirmado)</td></tr>
+        <tr><td>Retry-After</td><td>Se o cliente mandar o cabeçalho, a espera é o maior entre esse valor e a espera normal, no máximo 15 minutos. Sem o cabeçalho, vale o calendário normal (confirmado)</td></tr>
+        <tr><td>Não tenta de novo quando</td><td>Outros erros 4xx, como 400, 404 ou 410: status failed na hora, porque repetir não adianta (confirmado)</td></tr>
+        <tr><td>Máximo de tentativas</td><td>5, a primeira e mais 4 (confirmado)</td></tr>
+        <tr><td>Espera entre tentativas</td><td>30 segundos, 2 minutos, 5 minutos e 15 minutos, com um pouco de aleatoriedade (jitter) de cerca de 20% para não sincronizar as repetições (confirmado)</td></tr>
+        <tr><td>Teto da espera</td><td>A espera final, depois do jitter e do Retry-After, nunca passa de 15 minutos, o limite de atraso do SQS (confirmado)</td></tr>
+        <tr><td>Como agenda a próxima</td><td>O worker devolve o id à fila com atraso (o SQS aceita até 15 minutos) e grava next_attempt_at na tabela; uma rotina periódica recoloca as entregas pending paradas há muito tempo (confirmado)</td></tr>
+        <tr><td>Ao esgotar</td><td>Status exhausted e para de tentar. Grava o evento webhook_exhausted em request_events e no log, em JSON com os campos event, environment, request_id, delivery_id e alert. Um alarme no CloudWatch avisa, sem SNS nem e-mail por enquanto: o aviso é visto no console, e o alarme fica pronto para receber um SNS depois (variável alarm_actions no Terraform, vazia). O resultado continua salvo e pode ser reenviado pelo retry manual. O modelo não é chamado de novo (confirmado)</td></tr>
+        <tr><td>Retry manual</td><td>POST /requests/{id}/webhook-retries?only=failed|pending: as entregas daquela mensagem escolhidas pelo only ficam em pending, com attempt_count zerado, next_attempt_at agora e manual_retry_count somado em 1</td></tr>
+        <tr><td>Limite do retry manual</td><td>1 pedido por minuto para cada mensagem; antes disso, 429. Não afeta as tentativas automáticas (confirmado)</td></tr>
+        <tr><td>Identificação</td><td>Cabeçalho com o id da entrega, para o cliente descartar repetidas</td></tr>
+        <tr><td>Segurança</td><td>Só https (http apenas para um receptor na sua máquina), assinatura HMAC no cabeçalho com o segredo no Secrets Manager e id da entrega no cabeçalho. Como o destino é um parâmetro seu, não há bloqueio de endereços internos (confirmado)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Status de webhook_deliveries</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Status</th><th>Significa</th></tr></thead>
+      <tbody>
+        <tr><td>pending</td><td>Aguardando a primeira tentativa ou a próxima</td></tr>
+        <tr><td>succeeded</td><td>O cliente respondeu 2xx</td></tr>
+        <tr><td>failed</td><td>Erro que não adianta repetir</td></tr>
+        <tr><td>exhausted</td><td>Acabaram as tentativas sem sucesso</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>O que fica fora do banco</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Onde</th><th>O quê</th></tr></thead>
+      <tbody>
+        <tr><td>SQS</td><td>Fila de mensagens</td></tr>
+        <tr><td>Redis</td><td>Cache de respostas</td></tr>
+        <tr><td>Arquivos ou storage</td><td>Datasets, logs e artefatos de avaliação</td></tr>
+      </tbody>
+    </table>
+  </div>
+  </section>
+</main>
+<script>
+  const tabs = document.querySelectorAll('[role=tab]');
+  function show(id) {
+    tabs.forEach(tab => {
+      const on = tab.getAttribute('aria-controls') === id;
+      tab.setAttribute('aria-selected', on);
+      document.getElementById(tab.getAttribute('aria-controls')).hidden = !on;
+    });
+  }
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    const id = tab.getAttribute('aria-controls');
+    show(id);
+    history.replaceState(null, '', '#aba-' + id);
+  }));
+  const inicial = location.hash.replace('#aba-', '');
+  if (['mapa', 'passos', 'decisoes', 'ambientes', 'banco'].includes(inicial)) show(inicial);
+</script>
+</body>
+</html>
